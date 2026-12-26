@@ -61,7 +61,7 @@ Page::start('Prompts');
 
 <form method="post" enctype="multipart/form-data">
     <?php Page::formToken($app->auth) ?>
-    <label>Add a picture
+    <label>Add a picture <small><?= Page::e(Page::uploadHint()) ?></small>
         <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" required>
     </label>
     <label>Words to go with it (optional)

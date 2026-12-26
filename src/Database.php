@@ -48,6 +48,9 @@ final class Database
         );
         CREATE INDEX drawings_drawn_on ON drawings (drawn_on);
         SQL,
+        <<<'SQL'
+        ALTER TABLE drawings ADD COLUMN image TEXT;      -- file name in data/images
+        SQL,
     ];
 
     private readonly \PDO $pdo;

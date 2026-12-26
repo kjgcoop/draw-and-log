@@ -21,7 +21,7 @@ final class App
         $this->images = new Images($config->dataDir . '/images', $this->db->secret());
         $this->prompts = new Prompts($this->db);
         $this->days = new Days($this->db, $this->prompts);
-        $this->drawings = new Drawings($this->db);
+        $this->drawings = new Drawings($this->db, $this->images);
         $this->auth = new Auth($config, $this->db);
         $this->ntfy = new Ntfy($config, $this->images);
     }

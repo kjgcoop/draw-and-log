@@ -1,4 +1,4 @@
-/* Two colors carry meaning, and will be reused on the calendar:
+/* Two colors carry meaning, in lists and on the calendar:
    --prompt for drawings of the prompt, --other for everything else. */
 :root {
     --bg: #fbfaf7;
@@ -79,10 +79,71 @@ button, .button { display: block; text-align: center; text-decoration: none; cur
 
 ul { list-style: none; margin: 0; padding: 0; }
 li { padding: .75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.log li { display: flex; gap: .75rem; }
+.log li div { min-width: 0; }
 .log p { margin: .25rem 0 0; }
+.log img { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: .4rem; flex: none; }
 .tag { display: block; }
 .from-prompt { color: var(--prompt); }
 .other { color: var(--other); }
+
+h3 { font-size: 1rem; margin: 0 0 .4rem; }
+
+/* A prompt beside the drawing it became. */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.pair > div { min-width: 0; }
+.pair .prompt { margin: 0; }
+.pair .prompt p { font-size: 1.15rem; padding: 1rem .75rem; }
+.photo { display: block; border-radius: .75rem; border: 1px solid var(--line); }
+.no-photo { margin: 0; padding: 1rem .75rem; border: 1px dashed var(--line); border-radius: .75rem; text-align: center; }
+.entry { border-top: 1px solid var(--line); padding: 1.25rem 0; }
+.current-photo { max-height: 40vh; border-radius: .5rem; }
+.check { display: flex; align-items: center; gap: .6rem; }
+.check input { width: 1.4rem; min-height: 1.4rem; }
+.danger { color: var(--other); border-color: var(--other); }
+
+/* Calendar */
+.months { display: flex; justify-content: space-between; align-items: center; }
+.months a, .months span { padding: .6rem 0; min-width: 5rem; }
+.months :last-child:not(:first-child) { text-align: right; }
+.calendar { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 1rem 0; }
+.calendar th { font-weight: 400; font-size: .85rem; color: var(--quiet); padding: .4rem 0; }
+.calendar abbr { text-decoration: none; }
+.calendar td { padding: .15rem 0; text-align: center; }
+.calendar a, .calendar .future {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    max-width: 100%;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    border-radius: 50%;
+    color: var(--text);
+    text-decoration: none;
+}
+.calendar .future { color: var(--quiet); opacity: .6; }
+.calendar .today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--quiet); }
+.calendar .drew { color: var(--on-color); font-weight: 600; }
+.drew-prompt { background: var(--prompt); }
+.drew-other { background: var(--other); }
+.drew-both { background: linear-gradient(90deg, var(--prompt) 50%, var(--other) 50%); }
+.count {
+    position: absolute;
+    top: -.2rem;
+    right: -.2rem;
+    min-width: 1.25rem;
+    padding: 0 .25rem;
+    border-radius: 1rem;
+    background: var(--text);
+    color: var(--bg);
+    border: 2px solid var(--bg);
+    font-size: .75rem;
+    line-height: 1.1rem;
+}
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.legend li { display: flex; align-items: center; gap: .5rem; border: 0; padding: 0; }
+.legend i { width: 1.1rem; height: 1.1rem; border-radius: 50%; }
 
 .prompt-list li { display: flex; align-items: center; gap: .75rem; }
 .prompt-list span { flex: 1; min-width: 0; }

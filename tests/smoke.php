@@ -166,6 +166,25 @@ $photo = tempnam(sys_get_temp_dir(), 'dal');
 imagepng(imagecreatetruecolor(3200, 800), $photo);
 $name = $app->images->store($photo);
 check('images: shrunk and saved as JPEG', array_slice(getimagesize($app->images->path($name)), 0, 3), [1600, 400, IMAGETYPE_JPEG]);
+$log = app('a teapot');
+$day = send($log, '2026-12-28');
+$other = $log->drawings->add('2026-12-28', null, '', $log->images->store($photo));
+$log->drawings->add('2026-12-28', $day['id'], '');
+$log->drawings->add('2026-12-31', $day['id'], '');
+$log->drawings->add('2027-01-01', null, '');
+check('calendar: counts each kind, by the day it was drawn', $log->drawings->countsFor('2026-12'), [
+    '2026-12-28' => ['prompt' => 1, 'other' => 1],
+    '2026-12-31' => ['prompt' => 1, 'other' => 0],
+]);
+$old = $log->drawings->find($other)['image'];
+$new = $log->images->store($photo);
+$log->drawings->update($other, '2026-12-29', ' moved ', $new);
+$row = $log->drawings->find($other);
+check('drawings: can be edited', [$row['drawn_on'], $row['note'], $row['image']], ['2026-12-29', 'moved', $new]);
+check('drawings: replacing a photo deletes the old one', [$log->images->path($old), $log->images->path($new) !== null], [null, true]);
+$log->drawings->delete($other);
+check('drawings: deleting takes the photo too', [$log->drawings->find($other), $log->images->path($new)], [null, null]);
+
 check('images: paths outside the folder are refused', $app->images->path('../../.env'), null);
 parse_str($app->images->signedQuery($name), $link);
 check('images: signed link works', $app->images->isSigned($link['f'], (int) $link['e'], $link['s']), true);

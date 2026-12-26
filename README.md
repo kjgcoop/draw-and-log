@@ -53,7 +53,9 @@ behaves, why, and what's planned.
    ```
 
    To upload photos straight from a phone, PHP's `upload_max_filesize` and
-   `post_max_size` probably need raising from their defaults, to 20M or so.
+   `post_max_size` probably need raising from their defaults (2M and 8M), to
+   20M or so. The upload forms show the limit that's in effect. Change the
+   `php.ini` your web server uses, which isn't the command line's.
 
 5. **Subscribe on your phone.** In the ntfy app, add the topic from `.env`.
    Then check that it arrives:
@@ -87,6 +89,15 @@ To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php 
 - **The Sleep button fails:** your phone must be able to reach `APP_URL`. The
   button also stops working once a newer prompt has gone out.
 - **Locked out after too many wrong passwords:** wait 15 minutes.
+
+## Updating
+
+```sh
+git pull
+composer install --no-dev
+```
+
+The database updates itself the next time a page or the cron job runs.
 
 ## Backups
 

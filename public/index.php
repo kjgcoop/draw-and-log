@@ -15,10 +15,6 @@ $recent = $app->drawings->recent();
 
 Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
 ?>
-<?php if (isset($_GET['saved'])): ?>
-<p class="notice" role="status">Saved. Nice work!</p>
-<?php endif ?>
-
 <?php if (!$app->ntfy->isConfigured()): ?>
 <p class="error">Notifications are off: <code>NTFY_TOPIC</code> isn't set in <code>.env</code>. Prompts won't go out until it is.</p>
 <?php endif ?>
@@ -55,13 +51,18 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
 <ul class="log">
     <?php foreach ($recent as $drawing): ?>
     <li>
-        <strong><?= Page::e(Page::niceDate($drawing['drawn_on'])) ?></strong>
+        <?php if ($drawing['image'] !== null): ?>
+        <img src="image.php?f=<?= Page::e($drawing['image']) ?>" alt="" loading="lazy">
+        <?php endif ?>
+        <div>
+        <a href="day.php?date=<?= Page::e($drawing['drawn_on']) ?>"><?= Page::e(Page::niceDate($drawing['drawn_on'])) ?></a>
         <span class="tag <?= $drawing['day_id'] ? 'from-prompt' : 'other' ?>"><?= $drawing['day_id']
             ? 'Prompt: ' . Page::e($drawing['prompt_text'] !== '' ? $drawing['prompt_text'] : 'a picture')
             : 'Something else' ?></span>
         <?php if ($drawing['note'] !== ''): ?>
         <p><?= nl2br(Page::e($drawing['note'])) ?></p>
         <?php endif ?>
+        </div>
     </li>
     <?php endforeach ?>
 </ul>

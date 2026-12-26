@@ -86,6 +86,25 @@ final class Images
         return is_file($path) ? $path : null;
     }
 
+    public function delete(string $name): void
+    {
+        $path = $this->path($name);
+        if ($path) {
+            unlink($path);
+        }
+    }
+
+    /** The largest upload PHP will accept, in bytes. */
+    public static function uploadLimit(): int
+    {
+        $limits = array_filter([
+            ini_parse_quantity((string) ini_get('upload_max_filesize')),
+            ini_parse_quantity((string) ini_get('post_max_size')),
+        ]);
+
+        return $limits ? min($limits) : PHP_INT_MAX;
+    }
+
     /** Query string that lets ntfy fetch one image, without a login, for two days. */
     public function signedQuery(string $name): string
     {

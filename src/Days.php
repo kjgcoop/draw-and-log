@@ -69,6 +69,12 @@ final class Days
         return $this->db->row('SELECT * FROM days WHERE id = ?', [$id]);
     }
 
+    /** The prompt sent on a date. @return array<string, mixed>|null */
+    public function onDate(string $date): ?array
+    {
+        return $this->db->row('SELECT * FROM days WHERE date = ? AND sent_at IS NOT NULL', [$date]);
+    }
+
     /** The prompt you're currently working on: the last one actually sent. @return array<string, mixed>|null */
     public function current(): ?array
     {

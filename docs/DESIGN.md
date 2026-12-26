@@ -42,14 +42,15 @@ to draw, leave it out.
 ## Stages
 
 1. **Done:** prompt list, daily notification, buttons, drawings with notes.
-2. **Calendar and photos.**
+2. **Done: calendar and photos.**
    - Monthly calendar with a circle on each day: `--prompt` color for the
      prompt, `--other` color for something else, split half and half for both,
      nothing if no drawing was logged. A count badge for two or more.
    - The circle is worked out from `drawings`, never stored.
    - Tapping a day shows its prompt beside the photos and notes of everything
      drawn that day.
-   - Photo upload on `log.php`, and editing and deleting drawings.
+   - One photo per drawing, scaled like prompt pictures. Drawings can be edited
+     and deleted, which deletes the photo too.
 3. **Trilium export.** A separate script, in keeping with the other `trilium-*`
    scripts. Trilium is the archive, not where you go to see today's prompt.
    - Use https://github.com/kjgcoop/trilium-notes-api, **not**
@@ -57,5 +58,8 @@ to draw, leave it out.
    - This app needs an endpoint returning days changed since a given time. The
      script fetches those, rather than only yesterday at midnight, because
      drawings are often logged the next morning.
+   - Drawings can now be deleted or moved to another date, and neither leaves
+     a trace in `drawings`. Record changed dates separately before relying on
+     `updated_at`.
    - Write to a child note under the day note, and overwrite only that, so
      syncing a day again is safe.
