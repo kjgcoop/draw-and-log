@@ -8,12 +8,15 @@ declare(strict_types=1);
 //   php bin/send-daily.php           normal use
 //   php bin/send-daily.php --now     don't wait for SEND_AT
 //   php bin/send-daily.php --resend  send today's prompt again (implies --now)
+//
+// With TESTING=1 in .env, every run sends a prompt, whatever the time.
 
 /** @var Kjgcoop\DrawAndLog\App $app */
 $app = require __DIR__ . '/../bootstrap.php';
 
 $resend = in_array('--resend', $argv, true);
-$now = $resend || in_array('--now', $argv, true);
+$testing = $app->config->testing;
+$now = $resend || $testing || in_array('--now', $argv, true);
 
 if (!$now && $app->now()->format('H:i') < $app->config->sendAt) {
     exit;
@@ -31,12 +34,15 @@ if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
     exit;
 }
 
+if ($testing && !$resend) {
+    $app->days->repick($app->today());
+}
 $day = $app->days->getOrCreate($app->today());
 if (!$day) {
     fwrite(STDERR, "There are no prompts to choose from. Add some at {$app->config->appUrl}/prompts.php\n");
     exit(1);
 }
-if ($day['sent_at'] !== null && !$resend) {
+if ($day['sent_at'] !== null && !$resend && !$testing) {
     if ($now) {
         echo "Today's prompt has already gone out. Use --resend to send it again.\n";
     }
@@ -50,7 +56,7 @@ try {
     exit(1);
 }
 
-if ($day['sent_at'] === null) {
+if ($day['sent_at'] === null || $testing) {
     $app->days->markSent($day);
 }
 echo 'Sent: ' . ($day['prompt_text'] !== '' ? $day['prompt_text'] : '(picture)') . "\n";

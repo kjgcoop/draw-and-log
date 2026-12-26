@@ -131,6 +131,20 @@ $app->days->sleep($day['token']);
 $app->drawings->add('2026-12-28', null, '');
 check('sleep: drawing something else leaves it asleep', send($app, '2026-12-29')['prompt_text'], $day['prompt_text']);
 
+// --- Testing mode ---
+$app = app("a\nb\nc");
+$sent = [send($app, '2026-12-28')['prompt_text']];
+for ($i = 0; $i < 2; $i++) {
+    $app->days->repick('2026-12-28');
+    $sent[] = send($app, '2026-12-28')['prompt_text'];
+}
+sort($sent);
+check('testing: repeated sends in one day go through the list', $sent, ['a', 'b', 'c']);
+$day = $app->days->current();
+$app->drawings->add('2026-12-28', $day['id'], '');
+$app->days->repick('2026-12-28');
+check('testing: a prompt you have drawn is not swapped', $app->days->current()['prompt_text'], $day['prompt_text']);
+
 // --- Drawings ---
 $app = app('a teapot');
 $day = send($app, '2026-12-28');
@@ -183,6 +197,7 @@ foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => 
     check("config: refuses a bad $key", $refused, true);
 }
 
+check('config: testing is off unless asked for', [config('/tmp')->testing, config('/tmp', ['TESTING' => '1'])->testing], [false, true]);
 check('config: NTFY_TOPIC can be left empty', config('/tmp', ['NTFY_TOPIC' => ''])->ntfyTopic, '');
 
 foreach ($tempDirs as $dir) {

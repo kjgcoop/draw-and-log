@@ -23,6 +23,10 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
 <p class="error">Notifications are off: <code>NTFY_TOPIC</code> isn't set in <code>.env</code>. Prompts won't go out until it is.</p>
 <?php endif ?>
 
+<?php if ($app->config->testing): ?>
+<p class="error">Testing is on: a prompt goes out every time cron runs. Set <code>TESTING=0</code> in <code>.env</code> to go back to one a day.</p>
+<?php endif ?>
+
 <?php if ($day): ?>
     <?php if (!$isToday): ?>
 <p class="quiet">From <?= Page::e(Page::niceDate($day['date'])) ?>. The next one goes out at <?= Page::e($app->config->sendAt) ?>.</p>

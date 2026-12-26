@@ -40,6 +40,29 @@ final class Days
         });
     }
 
+    /**
+     * For testing: swaps $date's prompt for a newly picked one, so that it can
+     * be sent again. Once you've logged a drawing of the day's prompt, it stays
+     * put, because swapping it would change what the log says you drew.
+     */
+    public function repick(string $date): void
+    {
+        $this->db->transaction(function () use ($date): void {
+            $day = $this->db->row('SELECT * FROM days WHERE date = ? AND sent_at IS NOT NULL', [$date]);
+            if (!$day || $this->db->row('SELECT id FROM drawings WHERE day_id = ?', [$day['id']])) {
+                return;
+            }
+            $prompt = $this->prompts->pick($date);
+            if ($prompt) {
+                $this->db->run(
+                    'UPDATE days SET prompt_id = ?, prompt_text = ?, prompt_image = ?, token = ?,
+                     slept_at = NULL, updated_at = ? WHERE id = ?',
+                    [$prompt['id'], $prompt['text'], $prompt['image'], bin2hex(random_bytes(16)), Database::timestamp(), $day['id']]
+                );
+            }
+        });
+    }
+
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {

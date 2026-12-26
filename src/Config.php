@@ -15,6 +15,7 @@ final class Config
         public readonly string $ntfyTopic,
         public readonly string $ntfyToken,
         public readonly string $dataDir,
+        public readonly bool $testing,
     ) {
     }
 
@@ -59,6 +60,11 @@ final class Config
             throw new SetupException('NTFY_TOPIC may only use letters, digits, _ and -, up to 64 characters.');
         }
 
+        $testing = trim($env['TESTING'] ?? '');
+        if (!in_array($testing, ['', '0', '1'], true)) {
+            throw new SetupException('TESTING must be 0 or 1.');
+        }
+
         return new self(
             rtrim($env['APP_URL'], '/'),
             $env['SEND_AT'],
@@ -68,6 +74,7 @@ final class Config
             $topic,
             $env['NTFY_TOKEN'] ?? '',
             rtrim(($env['DATA_DIR'] ?? '') ?: $defaultDataDir, '/'),
+            $testing === '1',
         );
     }
 }

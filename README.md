@@ -75,6 +75,9 @@ behaves, why, and what's planned.
    It runs every five minutes, but only sends once a day, at or after `SEND_AT`.
    If a send fails, the next run tries again.
 
+To send a prompt on every run while you test, set `TESTING=1` in `.env`. Each
+one replaces today's prompt, unless you've already logged a drawing of it.
+
 To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php --now`
 
 ## Troubleshooting
