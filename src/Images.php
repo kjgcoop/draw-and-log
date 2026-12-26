@@ -10,12 +10,13 @@ namespace Kjgcoop\DrawAndLog;
  */
 final class Images
 {
-    private const MAX_SIDE = 1600;
-    private const MAX_PIXELS = 60_000_000;
-    private const LINK_LIFETIME = 2 * 86400;
-
-    public function __construct(private readonly string $dir, private readonly string $secret)
-    {
+    public function __construct(
+        private readonly string $dir,
+        private readonly string $secret,
+        private readonly int $maxSide,
+        private readonly int $maxMegapixels,
+        private readonly int $linkDays,
+    ) {
     }
 
     /**
@@ -43,17 +44,22 @@ final class Images
             throw new \InvalidArgumentException('Please use a JPEG, PNG, GIF or WebP image.');
         }
         [$width, $height, $type] = $size;
-        if ($width * $height > self::MAX_PIXELS) {
-            throw new \InvalidArgumentException('That image has too many pixels. Please shrink it first.');
+        $megapixels = $width * $height / 1_000_000;
+        if ($megapixels > $this->maxMegapixels) {
+            throw new \InvalidArgumentException(sprintf(
+                'That image is %d megapixels, and the limit is %d. Shrink it, or raise IMAGE_MAX_MEGAPIXELS in .env.',
+                ceil($megapixels),
+                $this->maxMegapixels
+            ));
         }
 
-        ini_set('memory_limit', '512M');
+        $this->allowMemoryFor($width * $height, (int) filesize($source));
         $original = @imagecreatefromstring((string) file_get_contents($source));
         if (!$original) {
             throw new \InvalidArgumentException('That image could not be read.');
         }
 
-        $scale = min(1, self::MAX_SIDE / max($width, $height));
+        $scale = min(1, $this->maxSide / max($width, $height));
         $newWidth = max(1, (int) round($width * $scale));
         $newHeight = max(1, (int) round($height * $scale));
 
@@ -105,10 +111,10 @@ final class Images
         return $limits ? min($limits) : PHP_INT_MAX;
     }
 
-    /** Query string that lets ntfy fetch one image, without a login, for two days. */
+    /** Query string that lets ntfy fetch one image, without a login, for a few days. */
     public function signedQuery(string $name): string
     {
-        $expires = time() + self::LINK_LIFETIME;
+        $expires = time() + $this->linkDays * 86400;
 
         return http_build_query(['f' => $name, 'e' => $expires, 's' => $this->sign($name, $expires)]);
     }
@@ -121,6 +127,19 @@ final class Images
     private function sign(string $name, int $expires): string
     {
         return hash_hmac('sha256', "image|$name|$expires", $this->secret);
+    }
+
+    /** An open image takes about four bytes per pixel, however small its file is. */
+    private function allowMemoryFor(int $pixels, int $fileSize): void
+    {
+        $scaled = min($pixels, $this->maxSide ** 2);
+        // The scaled copy is counted twice because turning it upright makes another.
+        $needed = memory_get_usage() + 5 * ($pixels + 2 * $scaled) + 2 * $fileSize + 32 * 1024 * 1024;
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+
+        if ($limit !== -1 && $limit < $needed) {
+            ini_set('memory_limit', (string) $needed);
+        }
     }
 
     /** Phones often save photos sideways, with a tag saying which way is up. */

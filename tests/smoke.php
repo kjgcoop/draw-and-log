@@ -206,7 +206,7 @@ check('login: never leaves the site', Auth::safeNext('https://evil.example.com/'
 check('login: never leaves the site (protocol-relative)', Auth::safeNext('//evil.example.com/a.php'), 'index.php');
 
 // --- Config ---
-foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => 'has spaces', 'TIMEZONE' => 'Mars/Olympus'] as $key => $bad) {
+foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => 'has spaces', 'TIMEZONE' => 'Mars/Olympus', 'IMAGE_MAX_SIDE' => '1,600'] as $key => $bad) {
     try {
         config('/tmp', [$key => $bad]);
         $refused = false;
@@ -217,6 +217,11 @@ foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => 
 }
 
 check('config: testing is off unless asked for', [config('/tmp')->testing, config('/tmp', ['TESTING' => '1'])->testing], [false, true]);
+$images = static fn (Config $c) => [$c->imageMaxSide, $c->imageMaxMegapixels, $c->imageLinkDays];
+check('config: image settings have defaults', $images(config('/tmp')), [1600, 60, 2]);
+check('config: image settings can be changed', $images(config('/tmp', [
+    'IMAGE_MAX_SIDE' => '2400', 'IMAGE_MAX_MEGAPIXELS' => '200', 'IMAGE_LINK_DAYS' => '5',
+])), [2400, 200, 5]);
 check('config: NTFY_TOPIC can be left empty', config('/tmp', ['NTFY_TOPIC' => ''])->ntfyTopic, '');
 
 foreach ($tempDirs as $dir) {

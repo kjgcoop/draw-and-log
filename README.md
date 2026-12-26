@@ -88,6 +88,8 @@ To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php 
   the ntfy app.
 - **The Sleep button fails:** your phone must be able to reach `APP_URL`. The
   button also stops working once a newer prompt has gone out.
+- **An image is refused for having too many megapixels:** raise
+  `IMAGE_MAX_MEGAPIXELS` in `.env`.
 - **Locked out after too many wrong passwords:** wait 15 minutes.
 
 ## Updating

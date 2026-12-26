@@ -16,6 +16,9 @@ final class Config
         public readonly string $ntfyToken,
         public readonly string $dataDir,
         public readonly bool $testing,
+        public readonly int $imageMaxSide,
+        public readonly int $imageMaxMegapixels,
+        public readonly int $imageLinkDays,
     ) {
     }
 
@@ -75,6 +78,23 @@ final class Config
             $env['NTFY_TOKEN'] ?? '',
             rtrim(($env['DATA_DIR'] ?? '') ?: $defaultDataDir, '/'),
             $testing === '1',
+            self::positiveInt($env, 'IMAGE_MAX_SIDE', 1600),
+            self::positiveInt($env, 'IMAGE_MAX_MEGAPIXELS', 60),
+            self::positiveInt($env, 'IMAGE_LINK_DAYS', 2),
         );
+    }
+
+    /** @param array<string, string|null> $env */
+    private static function positiveInt(array $env, string $key, int $default): int
+    {
+        $value = trim($env[$key] ?? '');
+        if ($value === '') {
+            return $default;
+        }
+        if (!preg_match('/^[1-9]\d{0,5}$/D', $value)) {
+            throw new SetupException("$key must be a whole number above 0, without commas or units.");
+        }
+
+        return (int) $value;
     }
 }

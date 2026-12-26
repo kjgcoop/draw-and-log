@@ -36,7 +36,8 @@ to draw, leave it out.
 - Pages need a login, which lasts 180 days in a signed cookie.
 - The Sleep button can't log in, so it carries a random token that can only
   sleep the current prompt.
-- The phone fetches a prompt's picture with a signed link that lasts two days.
+- The phone fetches a prompt's picture with a signed link that expires
+  (`IMAGE_LINK_DAYS`).
 - Uploads are re-encoded, which strips metadata such as location.
 
 ## Stages

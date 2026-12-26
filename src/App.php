@@ -18,7 +18,13 @@ final class App
     public function __construct(public readonly Config $config)
     {
         $this->db = new Database($config->dataDir . '/draw-and-log.sqlite');
-        $this->images = new Images($config->dataDir . '/images', $this->db->secret());
+        $this->images = new Images(
+            $config->dataDir . '/images',
+            $this->db->secret(),
+            $config->imageMaxSide,
+            $config->imageMaxMegapixels,
+            $config->imageLinkDays,
+        );
         $this->prompts = new Prompts($this->db);
         $this->days = new Days($this->db, $this->prompts);
         $this->drawings = new Drawings($this->db, $this->images);
