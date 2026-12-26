@@ -21,29 +21,42 @@ final class Config
     public static function fromFile(string $file, string $defaultDataDir): self
     {
         if (!is_readable($file)) {
-            throw new \RuntimeException("Can't read $file. Copy .env.example to .env and fill it in.");
+            throw new SetupException("Can't read .env. Copy .env.example to .env, fill it in, and make sure the web server's user can read it.");
         }
 
-        return self::fromArray(\Dotenv\Dotenv::parse((string) file_get_contents($file)), $defaultDataDir);
+        try {
+            $env = \Dotenv\Dotenv::parse((string) file_get_contents($file));
+        } catch (\Dotenv\Exception\InvalidFileException) {
+            // The library's own message can quote the file, so don't repeat it.
+            throw new SetupException('.env has a syntax error. Check for unmatched quotes.');
+        }
+
+        return self::fromArray($env, $defaultDataDir);
     }
 
     /** @param array<string, string|null> $env */
     public static function fromArray(array $env, string $defaultDataDir): self
     {
-        foreach (['APP_URL', 'SEND_AT', 'TIMEZONE', 'PASSWORD_HASH', 'NTFY_URL', 'NTFY_TOPIC'] as $key) {
+        foreach (['APP_URL', 'SEND_AT', 'TIMEZONE', 'PASSWORD_HASH', 'NTFY_URL'] as $key) {
             if (trim($env[$key] ?? '') === '') {
-                throw new \RuntimeException("$key is missing from .env.");
+                throw new SetupException("$key is missing from .env. See .env.example for what it does.");
             }
         }
 
         if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $env['SEND_AT'])) {
-            throw new \RuntimeException('SEND_AT must look like 09:00 (24-hour clock, with the leading zero).');
+            throw new SetupException('SEND_AT must look like 09:00 (24-hour clock, with the leading zero).');
         }
         if (password_get_info($env['PASSWORD_HASH'])['algo'] === null) {
-            throw new \RuntimeException('PASSWORD_HASH is not a valid hash. Run: php bin/hash-password.php');
+            throw new SetupException('PASSWORD_HASH is not a valid hash. Run: php bin/hash-password.php');
         }
-        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $env['NTFY_TOPIC'])) {
-            throw new \RuntimeException('NTFY_TOPIC may only use letters, digits, _ and -, up to 64 characters.');
+        if (!in_array($env['TIMEZONE'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
+            throw new SetupException('TIMEZONE must be a name like America/Los_Angeles.');
+        }
+
+        // Optional, so that you can look around before setting up ntfy.
+        $topic = trim($env['NTFY_TOPIC'] ?? '');
+        if ($topic !== '' && !preg_match('/^[A-Za-z0-9_-]{1,64}$/', $topic)) {
+            throw new SetupException('NTFY_TOPIC may only use letters, digits, _ and -, up to 64 characters.');
         }
 
         return new self(
@@ -52,7 +65,7 @@ final class Config
             new \DateTimeZone($env['TIMEZONE']),
             $env['PASSWORD_HASH'],
             rtrim($env['NTFY_URL'], '/'),
-            $env['NTFY_TOPIC'],
+            $topic,
             $env['NTFY_TOKEN'] ?? '',
             rtrim(($env['DATA_DIR'] ?? '') ?: $defaultDataDir, '/'),
         );

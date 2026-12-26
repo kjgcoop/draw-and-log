@@ -11,6 +11,11 @@ final class Ntfy
     {
     }
 
+    public function isConfigured(): bool
+    {
+        return $this->config->ntfyTopic !== '';
+    }
+
     /** @param array<string, mixed> $day */
     public function sendPrompt(array $day): void
     {
@@ -59,6 +64,10 @@ final class Ntfy
     /** @param array<string, mixed> $message */
     public function publish(array $message): void
     {
+        if (!$this->isConfigured()) {
+            throw new SetupException("NTFY_TOPIC isn't set in .env, so there's nowhere to send notifications.");
+        }
+
         $headers = ['Content-Type: application/json'];
         if ($this->config->ntfyToken !== '') {
             $headers[] = 'Authorization: Bearer ' . $this->config->ntfyToken;

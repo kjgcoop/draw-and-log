@@ -54,6 +54,12 @@ final class Database
 
     public function __construct(string $file)
     {
+        // SQLite also writes temporary files next to the database, so the
+        // folder has to be writable, not only the file.
+        if (!is_writable(dirname($file)) || (file_exists($file) && !is_writable($file))) {
+            throw new SetupException("Can't write to the data folder. This script or web server's user needs write access to it and everything in it.");
+        }
+
         $this->pdo = new \PDO('sqlite:' . $file, options: [
             \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
             \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,

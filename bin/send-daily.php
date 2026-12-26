@@ -19,6 +19,12 @@ if (!$now && $app->now()->format('H:i') < $app->config->sendAt) {
     exit;
 }
 
+// Check before choosing a prompt, so that nothing is picked that can't be sent.
+if (!$app->ntfy->isConfigured()) {
+    fwrite(STDERR, "NTFY_TOPIC isn't set in .env, so there's nowhere to send the prompt.\n");
+    exit(1);
+}
+
 // Stops a slow run overlapping with the next one and sending twice.
 $lock = fopen($app->config->dataDir . '/send.lock', 'c');
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {

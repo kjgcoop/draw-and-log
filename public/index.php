@@ -19,6 +19,10 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
 <p class="notice" role="status">Saved. Nice work!</p>
 <?php endif ?>
 
+<?php if (!$app->ntfy->isConfigured()): ?>
+<p class="error">Notifications are off: <code>NTFY_TOPIC</code> isn't set in <code>.env</code>. Prompts won't go out until it is.</p>
+<?php endif ?>
+
 <?php if ($day): ?>
     <?php if (!$isToday): ?>
 <p class="quiet">From <?= Page::e(Page::niceDate($day['date'])) ?>. The next one goes out at <?= Page::e($app->config->sendAt) ?>.</p>

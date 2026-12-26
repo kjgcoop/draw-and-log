@@ -10,6 +10,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use Kjgcoop\DrawAndLog\App;
 use Kjgcoop\DrawAndLog\Auth;
 use Kjgcoop\DrawAndLog\Config;
+use Kjgcoop\DrawAndLog\SetupException;
 
 $failures = 0;
 $tempDirs = [];
@@ -172,15 +173,17 @@ check('login: never leaves the site', Auth::safeNext('https://evil.example.com/'
 check('login: never leaves the site (protocol-relative)', Auth::safeNext('//evil.example.com/a.php'), 'index.php');
 
 // --- Config ---
-foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => ''] as $key => $bad) {
+foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => 'has spaces', 'TIMEZONE' => 'Mars/Olympus'] as $key => $bad) {
     try {
         config('/tmp', [$key => $bad]);
         $refused = false;
-    } catch (RuntimeException) {
+    } catch (SetupException) {
         $refused = true;
     }
     check("config: refuses a bad $key", $refused, true);
 }
+
+check('config: NTFY_TOPIC can be left empty', config('/tmp', ['NTFY_TOPIC' => ''])->ntfyTopic, '');
 
 foreach ($tempDirs as $dir) {
     array_map(unlink(...), glob("$dir/images/*") ?: []);
