@@ -1,0 +1,92 @@
+/* Two colors carry meaning, and will be reused on the calendar:
+   --prompt for drawings of the prompt, --other for everything else. */
+:root {
+    --bg: #fbfaf7;
+    --card: #ffffff;
+    --text: #23211d;
+    --quiet: #6b665c;
+    --line: #d9d5ca;
+    --prompt: #1f6f78;
+    --other: #b3541e;
+    --on-color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #1b1a18;
+        --card: #262522;
+        --text: #eeebe4;
+        --quiet: #aca698;
+        --line: #45423b;
+        --prompt: #6cc3cc;
+        --other: #f0a06f;
+        --on-color: #1b1a18;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1.0625rem/1.5 system-ui, sans-serif;
+}
+
+nav, main { max-width: 36rem; margin: 0 auto; padding: 0 1rem; }
+nav { display: flex; gap: 1.5rem; padding-top: .5rem; }
+nav a { padding: .6rem 0; }
+main { padding-bottom: 3rem; }
+a { color: var(--prompt); }
+h1 { font-size: 1.5rem; margin: 1rem 0; }
+h2 { font-size: 1.2rem; margin: 2.5rem 0 .75rem; }
+img { max-width: 100%; height: auto; }
+.quiet, small { color: var(--quiet); }
+
+.prompt {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+.prompt img { display: block; margin: 0 auto; max-height: 65vh; }
+.prompt p { font-size: 1.75rem; line-height: 1.25; margin: 0; padding: 1.75rem 1rem; overflow-wrap: anywhere; }
+
+form { display: grid; gap: 1rem; margin-bottom: 2rem; }
+label { display: grid; gap: .35rem; }
+input, textarea, button, .button {
+    font: inherit;
+    min-height: 2.9rem;
+    padding: .6rem .8rem;
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+    background: var(--card);
+    color: var(--text);
+    width: 100%;
+}
+button, .button { display: block; text-align: center; text-decoration: none; cursor: pointer; }
+.primary { background: var(--prompt); border-color: var(--prompt); color: var(--on-color); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--other); outline-offset: 2px; }
+
+.actions { display: grid; gap: .75rem; }
+.actions form { margin: 0; }
+.actions p { margin: 0; text-align: center; }
+
+.notice, .error { padding: .75rem 1rem; border-left: 4px solid var(--prompt); background: var(--card); }
+.error { border-color: var(--other); }
+
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding: .75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.log p { margin: .25rem 0 0; }
+.tag { display: block; }
+.from-prompt { color: var(--prompt); }
+.other { color: var(--other); }
+
+.prompt-list li { display: flex; align-items: center; gap: .75rem; }
+.prompt-list span { flex: 1; min-width: 0; }
+.prompt-list small { display: block; }
+.prompt-list img { width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: .4rem; }
+.prompt-list form { margin: 0; }
+.retired span { color: var(--quiet); text-decoration: line-through; }

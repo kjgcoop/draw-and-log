@@ -1,0 +1,6 @@
+/vendor
+/.env
+/data/*
+!/data/.gitkeep
+.idea
+*.log

@@ -1,0 +1,29 @@
+{
+    "name": "kjgcoop/draw-and-log",
+    "description": "Sends one drawing prompt a day from a list you curate, and logs what you drew.",
+    "type": "project",
+    "license": "AGPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "KJ Coop",
+            "email": "git@kjcoop.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Kjgcoop\\DrawAndLog\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.3",
+        "ext-curl": "*",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_sqlite": "*",
+        "vlucas/phpdotenv": "^5.5"
+    },
+    "scripts": {
+        "test": "php tests/smoke.php"
+    }
+}

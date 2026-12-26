@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+// Plain-PHP smoke tests, in the same style as trilium-daily-note-toolkit.
+// Uses a temporary database and never contacts ntfy. Run with: php tests/smoke.php
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Kjgcoop\DrawAndLog\App;
+use Kjgcoop\DrawAndLog\Auth;
+use Kjgcoop\DrawAndLog\Config;
+
+$failures = 0;
+$tempDirs = [];
+
+function check(string $label, mixed $actual, mixed $expected): void
+{
+    global $failures;
+    if ($actual === $expected) {
+        echo "ok   - $label\n";
+    } else {
+        $failures++;
+        echo "FAIL - $label\n";
+        echo '       expected: ' . var_export($expected, true) . "\n";
+        echo '       actual:   ' . var_export($actual, true) . "\n";
+    }
+}
+
+/** @param array<string, string> $overrides */
+function config(string $dir, array $overrides = []): Config
+{
+    return Config::fromArray($overrides + [
+        'APP_URL' => 'https://draw.example.com/',
+        'SEND_AT' => '09:00',
+        'TIMEZONE' => 'America/Los_Angeles',
+        'PASSWORD_HASH' => password_hash('secret', PASSWORD_BCRYPT, ['cost' => 4]),
+        'NTFY_URL' => 'https://ntfy.example.com',
+        'NTFY_TOPIC' => 'topic',
+    ], $dir);
+}
+
+function app(string $prompts = ''): App
+{
+    global $tempDirs;
+    $dir = sys_get_temp_dir() . '/draw-and-log-' . bin2hex(random_bytes(6));
+    mkdir($dir);
+    $tempDirs[] = $dir;
+    $app = new App(config($dir));
+    $app->prompts->addLines($prompts);
+
+    return $app;
+}
+
+/** Sends the prompt for a date, without a real notification. */
+function send(App $app, string $date): array
+{
+    $day = $app->days->getOrCreate($date);
+    $app->days->markSent($day);
+
+    return $app->days->find($day['id']);
+}
+
+function dates(int $count): array
+{
+    $dates = [];
+    for ($i = 0; $i < $count; $i++) {
+        $dates[] = date('Y-m-d', strtotime("2026-12-28 +$i days"));
+    }
+
+    return $dates;
+}
+
+// --- The list ---
+$app = app();
+check('adding: one per line, ignoring blanks and duplicates', $app->prompts->addLines("a teapot\r\n\n  a cat \na teapot\n"), 2);
+check('picking: an empty list gives nothing', app()->days->getOrCreate('2026-12-28'), null);
+
+// --- Picking ---
+$ok = true;
+for ($run = 0; $run < 50; $run++) {
+    $app = app("a\nb\nc\nd");
+    $sent = array_map(static fn ($d) => send($app, $d)['prompt_text'], dates(12));
+    foreach (array_chunk($sent, 4) as $pass) {
+        $ok = $ok && count(array_unique($pass)) === 4;
+    }
+    for ($i = 1; $i < 12; $i++) {
+        $ok = $ok && $sent[$i] !== $sent[$i - 1];
+    }
+}
+check('picking: goes through the whole list before repeating, never twice in a row', $ok, true);
+
+$app = app('only one');
+check('picking: a one-item list repeats', array_map(static fn ($d) => send($app, $d)['prompt_text'], dates(2)), ['only one', 'only one']);
+
+$app = app("a\nb");
+$first = $app->days->getOrCreate('2026-12-28');
+check('picking: asking again on the same day gives the same prompt', $app->days->getOrCreate('2026-12-28')['id'], $first['id']);
+check('picking: an unsent prompt is not current', $app->days->current(), null);
+
+$app = app("a\nb");
+$app->prompts->setActive($app->prompts->all()[0]['id'], false);
+$left = $app->prompts->all()[0]['text'];
+check('picking: retired prompts are never chosen', array_map(static fn ($d) => send($app, $d)['prompt_text'], dates(3)), [$left, $left, $left]);
+
+// --- Sleep ---
+$app = app("a\nb\nc\nd\ne");
+$day = send($app, '2026-12-28');
+check('sleep: accepts the current token', $app->days->sleep($day['token']), true);
+$next = send($app, '2026-12-29');
+check('sleep: the same prompt comes back tomorrow', $next['prompt_text'], $day['prompt_text']);
+check('sleep: only lasts one night', send($app, '2026-12-30')['prompt_text'] === $day['prompt_text'], false);
+check('sleep: old tokens stop working', $app->days->sleep($day['token']), false);
+check('sleep: made-up tokens do not work', $app->days->sleep('nope'), false);
+
+$app = app("a\nb");
+$day = send($app, '2026-12-28');
+$app->days->sleep($day['token']);
+check('sleep: still comes back if a day is missed', send($app, '2026-12-31')['prompt_text'], $day['prompt_text']);
+
+$app = app("a\nb");
+$day = send($app, '2026-12-28');
+$app->days->sleep($day['token']);
+$app->drawings->add('2026-12-28', $day['id'], 'Found time after all');
+check('sleep: drawing it anyway means a new prompt tomorrow', send($app, '2026-12-29')['prompt_text'] === $day['prompt_text'], false);
+
+$app = app("a\nb");
+$day = send($app, '2026-12-28');
+$app->days->sleep($day['token']);
+$app->drawings->add('2026-12-28', null, '');
+check('sleep: drawing something else leaves it asleep', send($app, '2026-12-29')['prompt_text'], $day['prompt_text']);
+
+// --- Drawings ---
+$app = app('a teapot');
+$day = send($app, '2026-12-28');
+$app->drawings->add('2026-12-28', $day['id'], ' one ');
+$app->drawings->add('2026-12-28', null, 'two');
+$log = $app->drawings->recent();
+check('drawings: more than one a day', array_column($log, 'note'), ['two', 'one']);
+check('drawings: know whether they came from the prompt', array_column($log, 'prompt_text'), [null, 'a teapot']);
+
+// --- Notification ---
+$message = $app->ntfy->promptMessage($day);
+check('notification: shows the prompt', $message['message'], 'a teapot');
+check('notification: has three buttons', array_column($message['actions'], 'label'), ['I drew this', 'Something else', 'Sleep']);
+check('notification: words only means no attachment', isset($message['attach']), false);
+check('notification: "I drew this" opens the form', $message['actions'][0]['url'], "https://draw.example.com/log.php?day={$day['id']}");
+
+// --- Images ---
+$photo = tempnam(sys_get_temp_dir(), 'dal');
+imagepng(imagecreatetruecolor(3200, 800), $photo);
+$name = $app->images->store($photo);
+check('images: shrunk and saved as JPEG', array_slice(getimagesize($app->images->path($name)), 0, 3), [1600, 400, IMAGETYPE_JPEG]);
+check('images: paths outside the folder are refused', $app->images->path('../../.env'), null);
+parse_str($app->images->signedQuery($name), $link);
+check('images: signed link works', $app->images->isSigned($link['f'], (int) $link['e'], $link['s']), true);
+check('images: signed link only covers that image', $app->images->isSigned(str_repeat('0', 32) . '.jpg', (int) $link['e'], $link['s']), false);
+check('images: extending the expiry breaks the link', $app->images->isSigned($link['f'], (int) $link['e'] + 1, $link['s']), false);
+file_put_contents($photo, '<?php echo "not an image";');
+try {
+    $app->images->store($photo);
+    $refused = false;
+} catch (InvalidArgumentException) {
+    $refused = true;
+}
+check('images: other files are refused', $refused, true);
+unlink($photo);
+
+// --- Login redirects ---
+check('login: returns to our own pages', Auth::safeNext('log.php?day=3'), 'log.php?day=3');
+check('login: never leaves the site', Auth::safeNext('https://evil.example.com/'), 'index.php');
+check('login: never leaves the site (protocol-relative)', Auth::safeNext('//evil.example.com/a.php'), 'index.php');
+
+// --- Config ---
+foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => ''] as $key => $bad) {
+    try {
+        config('/tmp', [$key => $bad]);
+        $refused = false;
+    } catch (RuntimeException) {
+        $refused = true;
+    }
+    check("config: refuses a bad $key", $refused, true);
+}
+
+foreach ($tempDirs as $dir) {
+    array_map(unlink(...), glob("$dir/images/*") ?: []);
+    @rmdir("$dir/images");
+    array_map(unlink(...), glob("$dir/*") ?: []);
+    rmdir($dir);
+}
+
+echo $failures ? "\n$failures failed\n" : "\nAll passed\n";
+exit($failures ? 1 : 0);

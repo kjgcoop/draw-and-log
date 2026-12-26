@@ -1,0 +1,96 @@
+# draw-and-log
+
+Sends one drawing prompt a day to your phone, from a list you curate, and logs
+what you drew. Prompts can be words, a picture, or both.
+
+Plain PHP and SQLite. Notifications go through [ntfy](https://ntfy.sh), so
+there's no Android code. See [docs/DESIGN.md](docs/DESIGN.md) for how it
+behaves, why, and what's planned.
+
+## Requirements
+
+- PHP 8.3 or later, with the curl, fileinfo, gd, mbstring and pdo_sqlite
+  extensions (exif is optional: it turns sideways phone photos upright)
+- Composer
+- A web server with HTTPS that your phone can reach
+- cron
+- The ntfy app on your phone
+
+## Setup
+
+1. **Get the code**, somewhere outside your existing web roots:
+
+   ```sh
+   git clone https://github.com/kjgcoop/draw-and-log.git
+   cd draw-and-log
+   composer install --no-dev
+   ```
+
+2. **Configure it.** The comments in the file explain each setting.
+
+   ```sh
+   cp .env.example .env
+   php bin/hash-password.php      # paste the output into .env
+   ```
+
+3. **Let the web server's user write to `data/`** and read `.env`. On Debian
+   and Ubuntu that user is `www-data`:
+
+   ```sh
+   sudo chown -R www-data data
+   sudo chgrp www-data .env && chmod 640 .env
+   ```
+
+4. **Point a site at `public/`**, not at the project folder. Anything else
+   would expose `.env` and your data. For Apache:
+
+   ```apache
+   DocumentRoot /path/to/draw-and-log/public
+   <Directory /path/to/draw-and-log/public>
+       Require all granted
+       DirectoryIndex index.php
+   </Directory>
+   ```
+
+   To upload photos straight from a phone, PHP's `upload_max_filesize` and
+   `post_max_size` probably need raising from their defaults, to 20M or so.
+
+5. **Subscribe on your phone.** In the ntfy app, add the topic from `.env`.
+   Then check that it arrives:
+
+   ```sh
+   sudo -u www-data php bin/test-notification.php
+   ```
+
+6. **Add some prompts** at `/prompts.php`. If you add a picture, see how your
+   phone shows it with `php bin/test-notification.php --picture`.
+
+7. **Add the cron job**, as the same user as the web server so that both can
+   write to the database (`sudo crontab -u www-data -e`):
+
+   ```cron
+   */5 * * * * php /path/to/draw-and-log/bin/send-daily.php
+   ```
+
+   It runs every five minutes, but only sends once a day, at or after `SEND_AT`.
+   If a send fails, the next run tries again.
+
+To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php --now`
+
+## Troubleshooting
+
+- **Notifications arrive late:** turn on "instant delivery" for the topic in
+  the ntfy app.
+- **The Sleep button fails:** your phone must be able to reach `APP_URL`. The
+  button also stops working once a newer prompt has gone out.
+- **Locked out after too many wrong passwords:** wait 15 minutes.
+
+## Backups
+
+Everything you've made is in `data/`: the database and `images/`.
+
+## Tests
+
+```sh
+composer test
+```
