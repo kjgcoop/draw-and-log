@@ -1,5 +1,6 @@
 /vendor
 /.env
+/compose.override.yaml
 /data/*
 !/data/.gitkeep
 .idea

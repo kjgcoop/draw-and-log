@@ -7,7 +7,78 @@ Plain PHP and SQLite. Notifications go through [ntfy](https://ntfy.sh), so
 there's no Android code. See [docs/DESIGN.md](docs/DESIGN.md) for how it
 behaves, why, and what's planned.
 
+There are two ways to run it: [with Docker](#running-with-docker), or
+[directly on a web server](#requirements).
+
+## Running with Docker
+
+You need Docker Compose 2.24.4 or later, and something in front to provide HTTPS. These
+steps assume Caddy.
+
+1. **Get the code and configure it.** Keep the single quotes around
+   `PASSWORD_HASH`, because Docker would otherwise change its `$` signs.
+
+   ```sh
+   git clone https://github.com/kjgcoop/draw-and-log.git
+   cd draw-and-log
+   cp .env.example .env
+   docker compose build
+   docker compose run --rm --no-deps draw-and-log php bin/hash-password.php   # paste into .env
+   ```
+
+2. **Connect it to Caddy.**
+
+   - **If Caddy runs in Docker**, put both on the same network: copy
+     `compose.override.example.yaml` to `compose.override.yaml` and change the
+     network name in it. Then add this to your Caddyfile:
+
+     ```caddyfile
+     draw.example.com {
+         reverse_proxy draw-and-log:80
+     }
+     ```
+
+   - **If Caddy runs directly on the machine**, there's nothing to copy. The
+     Caddyfile needs this instead:
+
+     ```caddyfile
+     draw.example.com {
+         reverse_proxy localhost:8090
+     }
+     ```
+
+     If 8090 is taken, set `HTTP_PORT` in `.env`.
+
+3. **Start it**, then reload Caddy.
+
+   ```sh
+   docker compose up -d
+   ```
+
+   Two containers start: `draw-and-log` serves the pages, and `scheduler` takes
+   the place of cron.
+
+4. **Subscribe on your phone.** In the ntfy app, add the topic from `.env`.
+   Add some prompts at `/prompts.php`, and check that they arrive:
+
+   ```sh
+   docker compose exec scheduler php bin/test-notification.php
+   docker compose exec scheduler php bin/send-daily.php --now
+   ```
+
+   Run scripts in `scheduler`, as above. In `draw-and-log` they'd run as root,
+   and could leave files that the app can't write to.
+
+After changing `.env`, run `docker compose up -d` again. `restart` isn't enough,
+because it keeps the old settings.
+
+To update: `git pull && docker compose up -d --build`
+
+To see what's happening: `docker compose logs -f`
+
 ## Requirements
+
+For running it directly on a web server, without Docker:
 
 - PHP 8.3 or later, with the curl, fileinfo, gd, mbstring and pdo_sqlite
   extensions (exif is optional: it turns sideways phone photos upright)
@@ -92,7 +163,7 @@ To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php 
   `IMAGE_MAX_MEGAPIXELS` in `.env`.
 - **Locked out after too many wrong passwords:** wait 15 minutes.
 
-## Updating
+## Updating without Docker
 
 ```sh
 git pull
@@ -103,7 +174,9 @@ The database updates itself the next time a page or the cron job runs.
 
 ## Backups
 
-Everything you've made is in `data/`: the database and `images/`.
+Everything you've made is in `data/`: the database and `images/`. That's true
+with Docker too: it's the same folder on the machine, not a Docker volume. It
+belongs to the web server's user, so your backup needs permission to read it.
 
 ## Tests
 

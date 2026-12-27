@@ -10,7 +10,7 @@ use Kjgcoop\DrawAndLog\Page;
 use Kjgcoop\DrawAndLog\SetupException;
 
 try {
-    return new App(Config::fromFile(__DIR__ . '/.env', __DIR__ . '/data'));
+    return new App(Config::load(__DIR__ . '/.env', __DIR__ . '/data'));
 } catch (SetupException $e) {
     if (PHP_SAPI === 'cli') {
         fwrite(STDERR, $e->getMessage() . "\n");

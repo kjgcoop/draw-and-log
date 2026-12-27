@@ -1,0 +1,32 @@
+# See "Running with Docker" in README.md.
+
+name: draw-and-log
+
+x-app: &app
+  build: .
+  restart: unless-stopped
+  init: true
+  # Settings come from .env, exactly as they do without Docker.
+  env_file: .env
+  environment:
+    # In case .env still has a path from outside Docker.
+    DATA_DIR: /app/data
+  volumes:
+    - ./data:/app/data
+
+services:
+  # This name is also the address that Caddy uses, so it needs to be unique on
+  # Caddy's network.
+  draw-and-log:
+    <<: *app
+    ports:
+      # Only reachable from this machine. Caddy provides HTTPS in front of it.
+      - "127.0.0.1:${HTTP_PORT:-8090}:80"
+
+  # Sends the daily prompt.
+  scheduler:
+    <<: *app
+    user: www-data
+    command: ["/app/docker/scheduler.sh"]
+    depends_on:
+      - draw-and-log

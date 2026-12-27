@@ -22,6 +22,14 @@ final class Config
     ) {
     }
 
+    /** Reads .env if there is one. In Docker there isn't: the settings are environment variables. */
+    public static function load(string $file, string $defaultDataDir): self
+    {
+        return !file_exists($file) && getenv('APP_URL') !== false
+            ? self::fromArray(getenv(), $defaultDataDir)
+            : self::fromFile($file, $defaultDataDir);
+    }
+
     public static function fromFile(string $file, string $defaultDataDir): self
     {
         if (!is_readable($file)) {

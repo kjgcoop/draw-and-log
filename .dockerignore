@@ -1,0 +1,12 @@
+# Settings and drawings must never end up inside the image.
+.env
+data
+.git
+.gitignore
+.dockerignore
+vendor
+tests
+docs
+Dockerfile
+compose*.yaml
+*.log

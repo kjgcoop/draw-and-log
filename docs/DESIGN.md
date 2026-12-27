@@ -31,6 +31,15 @@ to draw, leave it out.
   (`NTFY_URL`). The operator can see prompts and button links, but notes and
   history never leave this server.
 
+## Docker
+
+- One image, two containers: Apache with PHP, and a loop that takes the place of
+  cron. HTTPS is left to whatever proxy is in front.
+- Settings arrive as environment variables from the same `.env`, so the file
+  itself never needs to be readable by the web server's user.
+- The app doesn't need to know it's behind a proxy: `APP_URL` says whether it's
+  on HTTPS, and redirects are relative.
+
 ## Security
 
 - Pages need a login, which lasts 180 days in a signed cookie.

@@ -1,0 +1,17 @@
+# For when Caddy itself runs in Docker. Copy to compose.override.yaml, which
+# Docker Compose picks up by itself and Git ignores, and change "caddy" below
+# to the network your Caddy container is on. To find it: docker network ls
+
+services:
+  draw-and-log:
+    # Caddy reaches this container over the shared network, so the port on
+    # this machine isn't needed.
+    ports: !reset []
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    name: caddy
+    external: true
