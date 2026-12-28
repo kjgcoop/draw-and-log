@@ -15,16 +15,20 @@ if ($date === null) {
 }
 
 $day = $app->days->onDate($date);
-$drawings = $app->drawings->onDate($date);
+$all = $app->drawings->onDate($date);
+$drawings = array_filter($all, static fn ($drawing) => $drawing['hidden_at'] === null);
+$hidden = array_filter($all, static fn ($drawing) => $drawing['hidden_at'] !== null);
+$visibleImages = [];
+foreach ($drawings as $drawing) {
+    $visibleImages[$drawing['id']] = array_values(array_filter(
+        $app->drawings->images($drawing['id']),
+        static fn ($image) => $image['hidden_at'] === null
+    ));
+}
 $drewPrompt = $day && in_array($day['id'], array_column($drawings, 'day_id'), true);
 
 Page::start(Page::niceDate($date));
 ?>
-<?php if (isset($_GET['saved'])): ?>
-<p class="notice" role="status">Saved. Nice work!</p>
-<?php elseif (isset($_GET['deleted'])): ?>
-<p class="notice" role="status">Deleted.</p>
-<?php endif ?>
 <p><a href="calendar.php?month=<?= Page::e(substr($date, 0, 7)) ?>">Back to the month</a></p>
 
 <?php if ($day && !$drewPrompt): ?>
@@ -36,8 +40,11 @@ Page::start(Page::niceDate($date));
 
 <?php foreach ($drawings as $drawing): ?>
 <section class="entry">
-    <?php Page::drawing($drawing) ?>
-    <a href="log.php?id=<?= (int) $drawing['id'] ?>">Edit</a>
+    <?php Page::drawing($drawing, $visibleImages[$drawing['id']]) ?>
+    <p class="links">
+        <a href="drawing.php?id=<?= (int) $drawing['id'] ?>">Details</a>
+        <a href="log.php?id=<?= (int) $drawing['id'] ?>">Edit</a>
+    </p>
 </section>
 <?php endforeach ?>
 
@@ -53,6 +60,17 @@ Page::start(Page::niceDate($date));
     <?php endif ?>
     <a class="button" href="log.php?date=<?= Page::e($date) ?>">I drew something else</a>
 </div>
+<?php endif ?>
+
+<?php if ($hidden): ?>
+<details>
+    <summary>Hidden entries (<?= count($hidden) ?>)</summary>
+    <ul>
+        <?php foreach ($hidden as $drawing): ?>
+        <li><a href="drawing.php?id=<?= (int) $drawing['id'] ?>"><?= $drawing['day_id'] ? 'The prompt' : 'Something else' ?></a> <?= Page::e($drawing['note']) ?></li>
+        <?php endforeach ?>
+    </ul>
+</details>
 <?php endif ?>
 <?php
 Page::end();

@@ -52,10 +52,10 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
     <?php foreach ($recent as $drawing): ?>
     <li>
         <?php if ($drawing['image'] !== null): ?>
-        <img src="image.php?f=<?= Page::e($drawing['image']) ?>" alt="" loading="lazy">
+        <img src="<?= Page::e(Page::imageUrl($drawing['image'], 'thumb')) ?>" alt="" loading="lazy">
         <?php endif ?>
         <div>
-        <a href="day.php?date=<?= Page::e($drawing['drawn_on']) ?>"><?= Page::e(Page::niceDate($drawing['drawn_on'])) ?></a>
+        <a href="drawing.php?id=<?= (int) $drawing['id'] ?>"><?= Page::e(Page::niceDate($drawing['drawn_on'])) ?></a>
         <span class="tag <?= $drawing['day_id'] ? 'from-prompt' : 'other' ?>"><?= $drawing['day_id']
             ? 'Prompt: ' . Page::e($drawing['prompt_text'] !== '' ? $drawing['prompt_text'] : 'a picture')
             : 'Something else' ?></span>

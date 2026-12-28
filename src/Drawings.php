@@ -4,27 +4,26 @@ declare(strict_types=1);
 
 namespace Kjgcoop\DrawAndLog;
 
-/** What you actually drew. */
+/** What you actually drew. Entries and pictures can be hidden, but never deleted. */
 final class Drawings
 {
-    private const SELECT = 'SELECT drawings.*, days.prompt_text, days.prompt_image
+    /** "image" is the first picture that isn't hidden, for lists. */
+    private const SELECT = 'SELECT drawings.*, days.prompt_text, days.prompt_image,
+            (SELECT file FROM drawing_images WHERE drawing_id = drawings.id AND hidden_at IS NULL ORDER BY id LIMIT 1) AS image
         FROM drawings LEFT JOIN days ON days.id = drawings.day_id';
 
     public function __construct(private readonly Database $db, private readonly Images $images)
     {
     }
 
-    /**
-     * @param int|null $dayId the day whose prompt this is a drawing of, or null for something else
-     * @param string|null $image a name from Images::store()
-     */
-    public function add(string $drawnOn, ?int $dayId, string $note, ?string $image = null): int
+    /** @param int|null $dayId the day whose prompt this is a drawing of, or null for something else */
+    public function add(string $drawnOn, ?int $dayId, string $note): int
     {
-        return $this->db->transaction(function () use ($drawnOn, $dayId, $note, $image): int {
+        return $this->db->transaction(function () use ($drawnOn, $dayId, $note): int {
             $now = Database::timestamp();
             $this->db->run(
-                'INSERT INTO drawings (drawn_on, day_id, note, image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-                [$drawnOn, $dayId, trim($note), $image, $now, $now]
+                'INSERT INTO drawings (drawn_on, day_id, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+                [$drawnOn, $dayId, trim($note), $now, $now]
             );
             $id = $this->db->lastId();
 
@@ -40,26 +39,18 @@ final class Drawings
         });
     }
 
-    /** @param string|null $image the photo it should have from now on; any other is deleted */
-    public function update(int $id, string $drawnOn, string $note, ?string $image): void
+    public function update(int $id, string $drawnOn, string $note): void
     {
-        $old = $this->find($id);
         $this->db->run(
-            'UPDATE drawings SET drawn_on = ?, note = ?, image = ?, updated_at = ? WHERE id = ?',
-            [$drawnOn, trim($note), $image, Database::timestamp(), $id]
+            'UPDATE drawings SET drawn_on = ?, note = ?, updated_at = ? WHERE id = ?',
+            [$drawnOn, trim($note), Database::timestamp(), $id]
         );
-        if ($old && $old['image'] !== null && $old['image'] !== $image) {
-            $this->images->delete($old['image']);
-        }
     }
 
-    public function delete(int $id): void
+    public function setHidden(int $id, bool $hidden): void
     {
-        $old = $this->find($id);
-        $this->db->run('DELETE FROM drawings WHERE id = ?', [$id]);
-        if ($old && $old['image'] !== null) {
-            $this->images->delete($old['image']);
-        }
+        $now = Database::timestamp();
+        $this->db->run('UPDATE drawings SET hidden_at = ?, updated_at = ? WHERE id = ?', [$hidden ? $now : null, $now, $id]);
     }
 
     /** @return array<string, mixed>|null */
@@ -71,13 +62,60 @@ final class Drawings
     /** @return list<array<string, mixed>> */
     public function recent(int $limit = 10): array
     {
-        return $this->db->rows(self::SELECT . ' ORDER BY drawn_on DESC, drawings.id DESC LIMIT ?', [$limit]);
+        return $this->db->rows(
+            self::SELECT . ' WHERE drawings.hidden_at IS NULL ORDER BY drawn_on DESC, drawings.id DESC LIMIT ?',
+            [$limit]
+        );
     }
 
-    /** @return list<array<string, mixed>> */
+    /** Everything on a date, hidden or not. @return list<array<string, mixed>> */
     public function onDate(string $date): array
     {
         return $this->db->rows(self::SELECT . ' WHERE drawn_on = ? ORDER BY drawings.id', [$date]);
+    }
+
+    /**
+     * Adds a picture, keeping the exact file. If this drawing already has the
+     * same file, it isn't stored again, but it's shown again if it was hidden.
+     *
+     * @param string $source path to the uploaded file
+     * @return bool false if this drawing already had it
+     * @throws \InvalidArgumentException with a message fit to show the user
+     */
+    public function addImage(int $drawingId, string $source): bool
+    {
+        $hash = (string) hash_file('sha256', $source);
+        $same = $this->db->row('SELECT id FROM drawing_images WHERE drawing_id = ? AND sha256 = ?', [$drawingId, $hash]);
+        if ($same) {
+            $this->db->run('UPDATE drawing_images SET hidden_at = NULL WHERE id = ?', [$same['id']]);
+
+            return false;
+        }
+
+        $stored = $this->images->storeWithOriginal($source);
+        $this->db->run(
+            'INSERT INTO drawing_images (drawing_id, file, original, sha256, created_at) VALUES (?, ?, ?, ?, ?)',
+            [$drawingId, $stored['file'], $stored['original'], $hash, Database::timestamp()]
+        );
+        $this->touch($drawingId);
+
+        return true;
+    }
+
+    /** All of a drawing's pictures, hidden or not. @return list<array<string, mixed>> */
+    public function images(int $drawingId): array
+    {
+        return $this->db->rows('SELECT * FROM drawing_images WHERE drawing_id = ? ORDER BY id', [$drawingId]);
+    }
+
+    /** Asks for the drawing too, so that a form can only change its own drawing's pictures. */
+    public function updateImage(int $drawingId, int $imageId, string $note, bool $hidden): void
+    {
+        $this->db->run(
+            'UPDATE drawing_images SET note = ?, hidden_at = CASE WHEN ? THEN COALESCE(hidden_at, ?) END
+             WHERE id = ? AND drawing_id = ?',
+            [trim($note), (int) $hidden, Database::timestamp(), $imageId, $drawingId]
+        );
     }
 
     /**
@@ -92,7 +130,7 @@ final class Drawings
         $counts = [];
         $rows = $this->db->rows(
             'SELECT drawn_on, COUNT(day_id) AS prompt, COUNT(*) - COUNT(day_id) AS other
-             FROM drawings WHERE drawn_on BETWEEN ? AND ? GROUP BY drawn_on',
+             FROM drawings WHERE hidden_at IS NULL AND drawn_on BETWEEN ? AND ? GROUP BY drawn_on',
             ["$month-01", "$month-31"]
         );
         foreach ($rows as $row) {
@@ -100,5 +138,10 @@ final class Drawings
         }
 
         return $counts;
+    }
+
+    private function touch(int $id): void
+    {
+        $this->db->run('UPDATE drawings SET updated_at = ? WHERE id = ?', [Database::timestamp(), $id]);
     }
 }

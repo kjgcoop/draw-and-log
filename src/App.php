@@ -21,6 +21,7 @@ final class App
         $this->images = new Images(
             $config->dataDir . '/images',
             $this->db->secret(),
+            $config->imageKeepSide,
             $config->imageMaxSide,
             $config->imageMaxMegapixels,
             $config->imageLinkDays,

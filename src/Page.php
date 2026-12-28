@@ -22,7 +22,8 @@ final class Page
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title><?= self::e($title) ?> - Draw and Log</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= self::asset('style.css') ?>">
+    <script src="<?= self::asset('app.js') ?>" defer></script>
 </head>
 <body>
 <?php if ($nav): ?>
@@ -42,10 +43,40 @@ final class Page
         echo "</main>\n</body>\n</html>\n";
     }
 
+    /** The address changes whenever the file does, so browsers never use an old copy after an update. */
+    private static function asset(string $file): string
+    {
+        return $file . '?v=' . filemtime(__DIR__ . '/../public/' . $file);
+    }
+
     /** Escapes text for HTML. */
     public static function e(mixed $text): string
     {
         return htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** Address of a stored image. */
+    public static function imageUrl(string $name, string $size = Images::SCREEN): string
+    {
+        return 'image.php?' . http_build_query(['f' => $name, 'size' => $size]);
+    }
+
+    /**
+     * A picture that opens larger when tapped: in a pop-up, or as a page of its
+     * own if app.js didn't load.
+     *
+     * @param string $size the copy to show in the page
+     * @param string|null $original the exact upload, if it was kept
+     */
+    public static function picture(string $name, string $alt, string $size = Images::THUMB, ?string $original = null): void
+    {
+        printf(
+            '<a class="zoom" href="%s" data-full="%s"><img src="%s" alt="%s" loading="lazy"></a>',
+            self::e(self::imageUrl($name)),
+            self::e($original !== null ? self::imageUrl($original, 'original') : self::imageUrl($name, Images::FULL)),
+            self::e(self::imageUrl($name, $size)),
+            self::e($alt)
+        );
     }
 
     /** The words and/or picture of a prompt. */
@@ -53,7 +84,7 @@ final class Page
     {
         echo '<div class="prompt">';
         if ($image !== null) {
-            printf('<img src="image.php?f=%s" alt="%s">', self::e($image), self::e($text !== '' ? $text : 'Prompt picture'));
+            self::picture($image, $text !== '' ? $text : 'Prompt picture', Images::SCREEN);
         }
         if ($text !== '') {
             printf('<p>%s</p>', self::e($text));
@@ -66,33 +97,76 @@ final class Page
         printf('<input type="hidden" name="form_token" value="%s">', self::e($auth->formToken()));
     }
 
-    /** One logged drawing. If it was of a prompt, the two go side by side. @param array<string, mixed> $drawing */
-    public static function drawing(array $drawing): void
+    /**
+     * One logged drawing, as shown on its day. If it was of a prompt, that goes
+     * beside the first picture.
+     *
+     * @param array<string, mixed> $drawing
+     * @param list<array<string, mixed>> $images its pictures, without the hidden ones
+     */
+    public static function drawing(array $drawing, array $images): void
     {
         $fromPrompt = $drawing['day_id'] !== null;
+        $first = array_shift($images);
         echo '<div class="', $fromPrompt ? 'pair' : 'single', "\">\n";
         if ($fromPrompt) {
             echo '<div><h3 class="from-prompt">The prompt</h3>';
             self::prompt($drawing['prompt_text'], $drawing['prompt_image']);
             echo "</div>\n";
         }
-        printf('<div><h3 class="%s">%s</h3>', $fromPrompt ? 'from-prompt' : 'other', $fromPrompt ? 'What I drew' : 'Something else');
-        if ($drawing['image'] !== null) {
-            printf('<a href="image.php?f=%1$s"><img class="photo" src="image.php?f=%1$s" alt="My drawing"></a>', self::e($drawing['image']));
+        printf('<div class="photo"><h3 class="%s">%s</h3>', $fromPrompt ? 'from-prompt' : 'other', $fromPrompt ? 'What I drew' : 'Something else');
+        if ($first) {
+            self::picture($first['file'], self::alt($first), Images::SCREEN, $first['original']);
         } else {
             echo '<p class="no-photo quiet">No photo</p>';
         }
         echo "</div>\n</div>\n";
-        if ($drawing['note'] !== '') {
-            printf("<p>%s</p>\n", nl2br(self::e($drawing['note'])));
+        if ($images) {
+            echo '<div class="tiles">';
+            foreach ($images as $image) {
+                self::picture($image['file'], self::alt($image), Images::THUMB, $image['original']);
+            }
+            echo "</div>\n";
         }
+        self::note($drawing['note']);
+    }
+
+    /** @param array<string, mixed> $image a drawing's picture */
+    public static function alt(array $image): string
+    {
+        return $image['note'] !== '' ? $image['note'] : 'My drawing';
+    }
+
+    public static function note(string $note): void
+    {
+        if ($note !== '') {
+            printf("<p>%s</p>\n", nl2br(self::e($note)));
+        }
+    }
+
+    /**
+     * Attributes for a form with file fields, so that app.js sends the pictures
+     * one at a time. Each file field needs a data-kind that upload.php knows.
+     */
+    public static function uploadForm(): string
+    {
+        return sprintf('method="post" enctype="multipart/form-data" data-upload data-limit="%d"', Images::uploadLimit());
+    }
+
+    public static function notFound(string $message): never
+    {
+        http_response_code(404);
+        self::start('Not found');
+        echo '<p>', self::e($message), "</p>\n";
+        self::end();
+        exit;
     }
 
     public static function uploadHint(): string
     {
         $limit = Images::uploadLimit();
 
-        return $limit === PHP_INT_MAX ? '' : sprintf('Up to %s MB.', round($limit / 1048576, 1));
+        return $limit === PHP_INT_MAX ? '' : sprintf('Up to %s MB each.', round($limit / 1048576, 1));
     }
 
     /** Returns $date if it's a real YYYY-MM-DD date, otherwise null. */

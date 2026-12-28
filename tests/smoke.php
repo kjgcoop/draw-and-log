@@ -166,25 +166,60 @@ check('notification: "I drew this" opens the form', $message['actions'][0]['url'
 $photo = tempnam(sys_get_temp_dir(), 'dal');
 imagepng(imagecreatetruecolor(3200, 800), $photo);
 $name = $app->images->store($photo);
-check('images: shrunk and saved as JPEG', array_slice(getimagesize($app->images->path($name)), 0, 3), [1600, 400, IMAGETYPE_JPEG]);
+$sizes = static fn (App $app, string $name) => array_map(
+    static fn ($size) => array_slice(getimagesize($app->images->path($name, $size)), 0, 3),
+    ['full', 'screen', 'thumb']
+);
+$expected = [[3200, 800, IMAGETYPE_JPEG], [1600, 400, IMAGETYPE_JPEG], [400, 100, IMAGETYPE_JPEG]];
+check('images: kept as JPEG in three sizes', $sizes($app, $name), $expected);
+array_map(unlink(...), glob(dirname($app->images->path($name, 'thumb')) . '/*'));
+check('images: a missing thumbnail is made again', $sizes($app, $name), $expected);
+
+// --- Originals ---
+$kept = $app->images->storeWithOriginal($photo);
+check('originals: exactly what was uploaded', md5_file($app->images->originalPath($kept['original'])), md5_file($photo));
+check('originals: have smaller copies', $sizes($app, $kept['file']), [$expected[1], $expected[1], $expected[2]]);
+$tiny = new App(config($app->config->dataDir, ['IMAGE_MAX_MEGAPIXELS' => '1']));
+$big = $tiny->images->storeWithOriginal($photo);
+check('originals: kept even when too big to preview', [$tiny->images->originalPath($big['original']) !== null, $tiny->images->path($big['file']), $tiny->images->isTooBigToShow($big['file'])], [true, null, true]);
+check('originals: raising the limit makes the preview', $sizes($app, $big['file']), [$expected[1], $expected[1], $expected[2]]);
 $log = app('a teapot');
 $day = send($log, '2026-12-28');
-$other = $log->drawings->add('2026-12-28', null, '', $log->images->store($photo));
+$other = $log->drawings->add('2026-12-28', null, '');
 $log->drawings->add('2026-12-28', $day['id'], '');
 $log->drawings->add('2026-12-31', $day['id'], '');
 $log->drawings->add('2027-01-01', null, '');
-check('calendar: counts each kind, by the day it was drawn', $log->drawings->countsFor('2026-12'), [
+$counts = [
     '2026-12-28' => ['prompt' => 1, 'other' => 1],
     '2026-12-31' => ['prompt' => 1, 'other' => 0],
-]);
-$old = $log->drawings->find($other)['image'];
-$new = $log->images->store($photo);
-$log->drawings->update($other, '2026-12-29', ' moved ', $new);
+];
+check('calendar: counts each kind, by the day it was drawn', $log->drawings->countsFor('2026-12'), $counts);
+$log->drawings->update($other, '2026-12-29', ' moved ');
 $row = $log->drawings->find($other);
-check('drawings: can be edited', [$row['drawn_on'], $row['note'], $row['image']], ['2026-12-29', 'moved', $new]);
-check('drawings: replacing a photo deletes the old one', [$log->images->path($old), $log->images->path($new) !== null], [null, true]);
-$log->drawings->delete($other);
-check('drawings: deleting takes the photo too', [$log->drawings->find($other), $log->images->path($new)], [null, null]);
+check('drawings: can be edited', [$row['drawn_on'], $row['note']], ['2026-12-29', 'moved']);
+$log->drawings->update($other, '2026-12-28', '');
+
+// --- A drawing's pictures ---
+$second = tempnam(sys_get_temp_dir(), 'dal');
+imagepng(imagecreatetruecolor(500, 700), $second);
+check('pictures: a drawing can have several', [$log->drawings->addImage($other, $photo), $log->drawings->addImage($other, $second)], [true, true]);
+[$a, $b] = $log->drawings->images($other);
+check('pictures: the first one represents the drawing', $log->drawings->find($other)['image'], $a['file']);
+$log->drawings->updateImage($other, $a['id'], ' a note ', true);
+check('pictures: hiding one keeps its files', [$log->drawings->find($other)['image'], $log->images->originalPath($a['original']) !== null], [$b['file'], true]);
+check('pictures: have their own notes', array_column($log->drawings->images($other), 'note'), ['a note', '']);
+$log->drawings->updateImage($other + 1, $b['id'], 'wrong drawing', true);
+check('pictures: can only be changed through their own drawing', $log->drawings->images($other)[1]['note'], '');
+check('pictures: the same file again is skipped, and shown if hidden', [
+    $log->drawings->addImage($other, $photo), $log->drawings->find($other)['image'], count($log->drawings->images($other)),
+], [false, $a['file'], 2]);
+$log->drawings->setHidden($other, true);
+check('drawings: hidden ones leave the calendar and lists', [
+    $log->drawings->countsFor('2026-12')['2026-12-28'], in_array($other, array_column($log->drawings->recent(), 'id'), true),
+], [['prompt' => 1, 'other' => 0], false]);
+$log->drawings->setHidden($other, false);
+check('drawings: can be shown again', $log->drawings->countsFor('2026-12'), $counts);
+unlink($second);
 
 check('images: paths outside the folder are refused', $app->images->path('../../.env'), null);
 parse_str($app->images->signedQuery($name), $link);
@@ -218,17 +253,21 @@ foreach (['SEND_AT' => '9:00', 'PASSWORD_HASH' => 'plain text', 'NTFY_TOPIC' => 
 }
 
 check('config: testing is off unless asked for', [config('/tmp')->testing, config('/tmp', ['TESTING' => '1'])->testing], [false, true]);
-$images = static fn (Config $c) => [$c->imageMaxSide, $c->imageMaxMegapixels, $c->imageLinkDays];
-check('config: image settings have defaults', $images(config('/tmp')), [1600, 60, 2]);
+$images = static fn (Config $c) => [$c->imageKeepSide, $c->imageMaxSide, $c->imageMaxMegapixels, $c->imageLinkDays];
+check('config: image settings have defaults', $images(config('/tmp')), [3840, 1600, 60, 2]);
 check('config: image settings can be changed', $images(config('/tmp', [
-    'IMAGE_MAX_SIDE' => '2400', 'IMAGE_MAX_MEGAPIXELS' => '200', 'IMAGE_LINK_DAYS' => '5',
-])), [2400, 200, 5]);
+    'IMAGE_KEEP_SIDE' => '5000', 'IMAGE_MAX_SIDE' => '2400', 'IMAGE_MAX_MEGAPIXELS' => '200', 'IMAGE_LINK_DAYS' => '5',
+])), [5000, 2400, 200, 5]);
 check('config: NTFY_TOPIC can be left empty', config('/tmp', ['NTFY_TOPIC' => ''])->ntfyTopic, '');
 
 foreach ($tempDirs as $dir) {
-    array_map(unlink(...), glob("$dir/images/*") ?: []);
-    @rmdir("$dir/images");
-    array_map(unlink(...), glob("$dir/*") ?: []);
+    $files = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($files as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
     rmdir($dir);
 }
 

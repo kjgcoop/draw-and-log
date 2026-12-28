@@ -51,6 +51,25 @@ final class Database
         <<<'SQL'
         ALTER TABLE drawings ADD COLUMN image TEXT;      -- file name in data/images
         SQL,
+        <<<'SQL'
+        -- A drawing can have any number of pictures. Nothing is ever deleted,
+        -- only hidden.
+        ALTER TABLE drawings ADD COLUMN hidden_at TEXT;
+        CREATE TABLE drawing_images (
+            id         INTEGER PRIMARY KEY,
+            drawing_id INTEGER NOT NULL REFERENCES drawings (id),
+            file       TEXT NOT NULL,                    -- file name in data/images
+            original   TEXT,                             -- file name in data/images/originals, if it was kept
+            sha256     TEXT,                             -- of the upload, to spot the same file twice
+            note       TEXT NOT NULL DEFAULT '',
+            hidden_at  TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX drawing_images_drawing_id ON drawing_images (drawing_id);
+        INSERT INTO drawing_images (drawing_id, file, created_at)
+            SELECT id, image, created_at FROM drawings WHERE image IS NOT NULL ORDER BY id;
+        ALTER TABLE drawings DROP COLUMN image;
+        SQL,
     ];
 
     private readonly \PDO $pdo;

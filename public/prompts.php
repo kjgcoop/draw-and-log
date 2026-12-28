@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Kjgcoop\DrawAndLog\Images;
 use Kjgcoop\DrawAndLog\Page;
 
 /** @var Kjgcoop\DrawAndLog\App $app */
@@ -25,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 case 'add-image':
                     $caption = (string) ($_POST['caption'] ?? '');
-                    $app->prompts->add($caption, $app->images->storeUpload($_FILES['image'] ?? []));
+                    $app->prompts->add($caption, $app->images->store(Images::uploadedFile($_FILES['image'] ?? [])));
                     header('Location: prompts.php?added=1', true, 303);
                     exit;
                 case 'retire':
@@ -75,7 +76,7 @@ Page::start('Prompts');
     <?php foreach ($prompts as $prompt): ?>
     <li<?= $prompt['active'] ? '' : ' class="retired"' ?>>
         <?php if ($prompt['image'] !== null): ?>
-        <img src="image.php?f=<?= Page::e($prompt['image']) ?>" alt="" loading="lazy">
+        <?php Page::picture($prompt['image'], 'Prompt picture') ?>
         <?php endif ?>
         <span>
             <?= Page::e($prompt['text'] !== '' ? $prompt['text'] : 'Picture') ?>
