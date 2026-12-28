@@ -131,19 +131,20 @@ $app->days->sleep($day['token']);
 $app->drawings->add('2026-12-28', null, '');
 check('sleep: drawing something else leaves it asleep', send($app, '2026-12-29')['prompt_text'], $day['prompt_text']);
 
-// --- Testing mode ---
+// --- Extra prompts while testing ---
 $app = app("a\nb\nc");
-$sent = [send($app, '2026-12-28')['prompt_text']];
-for ($i = 0; $i < 2; $i++) {
-    $app->days->repick('2026-12-28');
-    $sent[] = send($app, '2026-12-28')['prompt_text'];
+$day = send($app, '2026-12-28');
+$before = [$app->db->rows('SELECT * FROM days'), $app->db->rows('SELECT * FROM prompts')];
+$extras = [];
+for ($i = 0; $i < 30; $i++) {
+    $extra = $app->prompts->pickExtra($day['prompt_id']);
+    $extras[$extra['text']] = true;
 }
-sort($sent);
-check('testing: repeated sends in one day go through the list', $sent, ['a', 'b', 'c']);
-$day = $app->days->current();
-$app->drawings->add('2026-12-28', $day['id'], '');
-$app->days->repick('2026-12-28');
-check('testing: a prompt you have drawn is not swapped', $app->days->current()['prompt_text'], $day['prompt_text']);
+check('extras: never the official prompt', isset($extras[$day['prompt_text']]), false);
+check('extras: leave no trace', [$app->db->rows('SELECT * FROM days'), $app->db->rows('SELECT * FROM prompts')], $before);
+$message = $app->ntfy->extraMessage($extra);
+check('extras: labelled, with nothing to tap', [$message['title'], isset($message['actions']), isset($message['click'])], ['Test prompt (not logged)', false, false]);
+check('extras: a one-item list has none', app('a')->prompts->pickExtra(1), null);
 
 // --- Drawings ---
 $app = app('a teapot');

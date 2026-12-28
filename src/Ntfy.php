@@ -16,12 +16,6 @@ final class Ntfy
         return $this->config->ntfyTopic !== '';
     }
 
-    /** @param array<string, mixed> $day */
-    public function sendPrompt(array $day): void
-    {
-        $this->publish($this->promptMessage($day));
-    }
-
     /**
      * @param array<string, mixed> $day
      * @return array<string, mixed>
@@ -50,6 +44,21 @@ final class Ntfy
         ];
 
         return $message + $this->attachment($day['prompt_image']);
+    }
+
+    /**
+     * An extra prompt, sent while testing. It has no buttons and doesn't open
+     * the app, because those would act on the day's official prompt instead.
+     *
+     * @param array<string, mixed> $prompt
+     * @return array<string, mixed>
+     */
+    public function extraMessage(array $prompt): array
+    {
+        return [
+            'title' => 'Test prompt (not logged)',
+            'message' => $prompt['text'] !== '' ? $prompt['text'] : 'This prompt is a picture.',
+        ] + $this->attachment($prompt['image']);
     }
 
     /** @return array<string, string> */

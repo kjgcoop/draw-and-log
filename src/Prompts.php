@@ -94,6 +94,17 @@ final class Prompts
         return $pool ? $pool[random_int(0, count($pool) - 1)] : null;
     }
 
+    /**
+     * Any active prompt other than $officialId, for sending while testing. It
+     * isn't recorded anywhere, so it can still come up as a day's real prompt.
+     *
+     * @return array<string, mixed>|null null if there's nothing else on the list
+     */
+    public function pickExtra(int $officialId): ?array
+    {
+        return $this->db->row('SELECT * FROM prompts WHERE active = 1 AND id <> ? ORDER BY RANDOM() LIMIT 1', [$officialId]);
+    }
+
     public function markSent(int $id): void
     {
         $this->db->run('UPDATE prompts SET shown_in_pass = 1, sleep_until = NULL WHERE id = ?', [$id]);

@@ -9,7 +9,8 @@ declare(strict_types=1);
 //   php bin/send-daily.php --now     don't wait for SEND_AT
 //   php bin/send-daily.php --resend  send today's prompt again (implies --now)
 //
-// With TESTING=1 in .env, every run sends a prompt, whatever the time.
+// With TESTING=1 in .env, every run sends a prompt, whatever the time. The first
+// one each day is official. The rest are extras, which aren't recorded anywhere.
 
 /** @var Kjgcoop\DrawAndLog\App $app */
 $app = require __DIR__ . '/../bootstrap.php';
@@ -34,29 +35,37 @@ if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
     exit;
 }
 
-if ($testing && !$resend) {
-    $app->days->repick($app->today());
-}
 $day = $app->days->getOrCreate($app->today());
 if (!$day) {
     fwrite(STDERR, "There are no prompts to choose from. Add some at {$app->config->appUrl}/prompts.php\n");
     exit(1);
 }
-if ($day['sent_at'] !== null && !$resend && !$testing) {
+$alreadySent = $day['sent_at'] !== null;
+if ($alreadySent && !$resend && !$testing) {
     if ($now) {
         echo "Today's prompt has already gone out. Use --resend to send it again.\n";
     }
     exit;
 }
 
+$extra = null;
+if ($alreadySent && !$resend) {
+    $extra = $app->prompts->pickExtra($day['prompt_id']);
+    if (!$extra) {
+        echo "There's no other prompt on the list to send as an extra.\n";
+        exit;
+    }
+}
+
 try {
-    $app->ntfy->sendPrompt($day);
+    $app->ntfy->publish($extra ? $app->ntfy->extraMessage($extra) : $app->ntfy->promptMessage($day));
 } catch (RuntimeException $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);
 }
 
-if ($day['sent_at'] === null || $testing) {
+if (!$alreadySent) {
     $app->days->markSent($day);
 }
-echo 'Sent: ' . ($day['prompt_text'] !== '' ? $day['prompt_text'] : '(picture)') . "\n";
+$text = $extra ? $extra['text'] : $day['prompt_text'];
+echo $extra ? 'Sent an extra, not logged: ' : 'Sent: ', $text !== '' ? $text : '(picture)', "\n";

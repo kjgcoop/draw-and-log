@@ -148,8 +148,11 @@ For running it directly on a web server, without Docker:
    It runs every five minutes, but only sends once a day, at or after `SEND_AT`.
    If a send fails, the next run tries again.
 
-To send a prompt on every run while you test, set `TESTING=1` in `.env`. Each
-one replaces today's prompt, unless you've already logged a drawing of it.
+To send a prompt on every run while you test, set `TESTING=1` in `.env`. The
+first one each day is that day's official prompt, even if it goes out before
+`SEND_AT`. The rest arrive as "Test prompt (not logged)", without buttons, and
+aren't recorded anywhere. To try the buttons again, send the official one again
+with `php bin/send-daily.php --resend`.
 
 To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php --now`
 

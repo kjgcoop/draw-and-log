@@ -20,7 +20,7 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
 <?php endif ?>
 
 <?php if ($app->config->testing): ?>
-<p class="error">Testing is on: a prompt goes out every time cron runs. Set <code>TESTING=0</code> in <code>.env</code> to go back to one a day.</p>
+<p class="error">Testing is on: a prompt goes out every time cron runs, and only the first one each day is recorded. Set <code>TESTING=0</code> in <code>.env</code> to go back to one a day.</p>
 <?php endif ?>
 
 <?php if ($day): ?>
