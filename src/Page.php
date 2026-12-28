@@ -10,7 +10,7 @@ final class Page
     public static function start(string $title, bool $nav = true): void
     {
         header('Content-Type: text/html; charset=utf-8');
-        header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
+        header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: same-origin');
         header('Cache-Control: no-store');

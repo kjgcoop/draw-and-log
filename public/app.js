@@ -1,9 +1,10 @@
 'use strict';
 
-// Everything still works without this file. It adds two conveniences:
+// Everything still works without this file. It adds three conveniences:
 //
 // 1. Tapping a picture opens it in a pop-up instead of leaving the page.
-// 2. Uploads go one file at a time, so that one bad file, or a lost connection,
+// 2. Choosing pictures again adds to the ones already chosen, with previews.
+// 3. Uploads go one file at a time, so that one bad file, or a lost connection,
 //    doesn't spoil the rest.
 
 // Makes an element: make('p', {className: 'quiet'}, 'Some text', anotherElement)
@@ -57,7 +58,56 @@ window.addEventListener('popstate', () => {
     }
 });
 
-// --- 2. Uploads ---
+// --- 2. Choosing pictures ---
+//
+// Normally, choosing again replaces whatever was chosen before. That makes it
+// hard to add photos from different albums, or to take them one at a time.
+
+for (const input of document.querySelectorAll('input[type=file][multiple]')) {
+    const chosen = new Map(); // From a key that identifies the file, to the file.
+    const previews = make('div', {className: 'tiles previews', hidden: true});
+    const hint = make('p', {className: 'quiet', hidden: true}, 'Choose again to add more.');
+    input.closest('label').after(previews, hint);
+
+    // Puts the whole collection back into the input, so that the rest of the
+    // page, and the browser, see one ordinary selection.
+    const update = () => {
+        const files = new DataTransfer();
+        chosen.forEach((file) => files.items.add(file));
+        input.files = files.files;
+        previews.hidden = hint.hidden = !chosen.size;
+    };
+
+    const add = () => {
+        for (const file of input.files) {
+            const key = [file.name, file.size, file.lastModified].join('|');
+            if (chosen.has(key)) {
+                continue;
+            }
+            chosen.set(key, file);
+
+            // The page's security policy has to allow blob: images. See Page.php.
+            const image = make('img', {src: URL.createObjectURL(file), alt: file.name, decoding: 'async'});
+            const remove = make('button', {type: 'button'}, '\u00d7');
+            remove.setAttribute('aria-label', `Remove ${file.name}`);
+            const tile = make('div', {}, image, remove);
+            remove.addEventListener('click', () => {
+                URL.revokeObjectURL(image.src);
+                chosen.delete(key);
+                tile.remove();
+                update();
+                input.focus();
+            });
+            previews.append(tile);
+        }
+        update();
+    };
+
+    input.addEventListener('change', add);
+    add(); // Browsers can restore a selection when you go back to a page.
+}
+
+// --- 3. Uploads ---
 //
 // Works on any form with data-upload. Each picture goes to upload.php by itself,
 // and then the page moves on to data-next. A form with data-save is sent first,

@@ -62,7 +62,7 @@ to draw, leave it out.
 ## JavaScript
 
 `public/app.js` is the only script, with no libraries or build step. It opens
-pictures in a pop-up, and uploads them one at a time to `upload.php`, so that one
+pictures in a pop-up, lets you choose pictures in several goes, and uploads them one at a time to `upload.php`, so that one
 bad file or a lost connection doesn't spoil the rest. Without it, forms upload
 everything in one request and pictures open as pages.
 
@@ -106,7 +106,8 @@ rule for `/log.php?id` broke it.
    - The picture is the day's cover (`covers`), or its first if none was chosen or
      the chosen one was hidden or moved to another date.
    - Many prompt pictures can be uploaded at once, then given words in
-     `words.php`. Editing a prompt never changes days it already went out on.
+     `words.php`. A prompt that only has words can be given a picture, but a picture
+     can't be swapped: retire the prompt instead. Editing a prompt never changes days it already went out on.
 4. **Trilium export.** A separate script, in keeping with the other `trilium-*`
    scripts. Trilium is the archive, not where you go to see today's prompt.
    - Use https://github.com/kjgcoop/trilium-notes-api, **not**

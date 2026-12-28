@@ -77,6 +77,26 @@ final class Prompts
         $this->db->run('UPDATE prompts SET text = ? WHERE id = ?', [$text, $id]);
     }
 
+    /**
+     * Gives a picture to a prompt that doesn't have one. Days it has already
+     * gone out on stay as they were.
+     *
+     * @param string $source path to the uploaded file
+     * @throws \InvalidArgumentException with a message fit to show the user
+     */
+    public function setImage(int $id, string $source): void
+    {
+        $prompt = $this->find($id);
+        if (!$prompt || $prompt['image'] !== null) {
+            throw new \InvalidArgumentException('This prompt already has a picture. To swap it, retire this prompt and add a new one.');
+        }
+        $hash = (string) hash_file('sha256', $source);
+        if ($this->db->row('SELECT id FROM prompts WHERE sha256 = ?', [$hash])) {
+            throw new \InvalidArgumentException('Another prompt already has that picture.');
+        }
+        $this->db->run('UPDATE prompts SET image = ?, sha256 = ? WHERE id = ?', [$this->images->store($source), $hash, $id]);
+    }
+
     /** Pictures in rotation that don't have words yet, oldest first. @return list<array<string, mixed>> */
     public function wordless(int $limit): array
     {

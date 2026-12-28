@@ -82,8 +82,20 @@ the containers are removed or replaced, so the same messages are kept in `logs/`
 - `error.log`: Apache's and PHP's errors
 - `scheduler.log`: prompts sent, and any that couldn't be
 
-They grow slowly but are never trimmed. To empty one, even while the app is
-running: `sudo truncate -s 0 logs/access.log`
+They grow slowly but are never trimmed. If you use `logrotate`, it needs
+`copytruncate`. Otherwise the app keeps writing to the old, renamed file:
+
+```
+/path/to/draw-and-log/logs/*.log {
+    su root root
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+    copytruncate
+}
+```
 
 ## Requirements
 

@@ -279,6 +279,24 @@ $day = send($app, '2026-12-28');
 $app->prompts->setText($day['prompt_id'], 'changed');
 check('prompts: editing leaves history alone', $app->days->find($day['id'])['prompt_text'], $day['prompt_text']);
 $app = app("a teapot\na cat");
+$file = tempnam(sys_get_temp_dir(), 'dal');
+imagepng(imagecreatetruecolor(300, 200), $file);
+$day = send($app, '2026-12-28');
+$app->prompts->setImage($day['prompt_id'], $file);
+$prompt = $app->prompts->find($day['prompt_id']);
+check('prompts: a picture can be added later', [$app->images->path($prompt['image']) !== null, $prompt['text']], [true, $day['prompt_text']]);
+check('prompts: adding a picture leaves history alone', $app->days->find($day['id'])['prompt_image'], null);
+foreach ([$day['prompt_id'] => 'replaced', 3 - $day['prompt_id'] => 'shared by two prompts'] as $id => $what) {
+    try {
+        $app->prompts->setImage($id, $file);
+        $refused = false;
+    } catch (InvalidArgumentException) {
+        $refused = true;
+    }
+    check("prompts: a picture can't be $what", $refused, true);
+}
+unlink($file);
+$app = app("a teapot\na cat");
 foreach (['' => 'emptied', 'a cat' => 'made the same as another'] as $text => $what) {
     try {
         $app->prompts->setText(1, $text);

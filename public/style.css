@@ -106,6 +106,9 @@ fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
 .picker label { position: relative; cursor: pointer; }
 .picker input { position: absolute; top: .3rem; left: .3rem; width: 1.4rem; min-height: 1.4rem; margin: 0; }
 .picker input:checked + img { outline: 3px solid var(--prompt); }
+.previews > div { position: relative; }
+.previews + p { margin: 0; }
+.previews button { position: absolute; top: .25rem; right: .25rem; width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 50%; line-height: 1; }
 .tiles .used { display: block; font-size: .85rem; text-align: center; }
 .tiles button { padding: 3px; }
 .tiles button[aria-pressed=true] { background: var(--prompt); border-color: var(--prompt); }

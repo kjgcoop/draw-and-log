@@ -125,7 +125,7 @@ if ($day) {
         </div>
     </div>
     <?php endforeach ?>
-    <label><?= $images ? 'Add more photos' : 'Photos (optional)' ?> <small><?= Page::e(Page::uploadHint()) ?></small>
+    <label><?= $images ? 'Add more photos' : 'Photos (optional, as many as you like)' ?> <small><?= Page::e(Page::uploadHint()) ?></small>
         <input type="file" name="photos[]" data-kind="drawing" accept="image/*" multiple>
     </label>
     <label>Notes (optional)
