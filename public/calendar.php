@@ -15,6 +15,7 @@ $first = new DateTimeImmutable(
 );
 $month = $first->format('Y-m');
 $counts = $app->drawings->countsFor($month);
+$covers = $app->drawings->coversFor($month);
 
 // Sunday-first weeks, padded with nulls so that every row has seven cells.
 $cells = array_fill(0, (int) $first->format('w'), null);
@@ -56,7 +57,7 @@ Page::start($first->format('F Y'));
                         $count['prompt'] === 0 => 'drew drew-other',
                         default => 'drew drew-both',
                     };
-                    // The circles are only colors, so spell them out for screen readers.
+                    // The circles and frames are only colors, so spell them out for screen readers.
                     $label = Page::niceDate($date) . ($total === 0 ? '' : ': ' . implode(' and ', array_filter([
                         $count['prompt'] ? 'drew the prompt' : '',
                         $count['other'] ? 'drew something else' : '',
@@ -65,12 +66,14 @@ Page::start($first->format('F Y'));
                     if ($date > $today) {
                         echo '<span class="future">', $number, '</span>';
                     } else {
+                        $cover = $covers[$date] ?? null;
                         printf(
-                            '<a href="day.php?date=%s" class="%s" aria-label="%s"%s>%d%s</a>',
+                            '<a href="day.php?date=%s" class="%s" aria-label="%s"%s>%s<span class="number">%d</span>%s</a>',
                             $date,
-                            trim($class . ($date === $today ? ' today' : '')),
+                            trim($class . ($cover ? ' framed' : '') . ($date === $today ? ' today' : '')),
                             Page::e($label),
                             $date === $today ? ' aria-current="date"' : '',
+                            $cover ? '<img src="' . Page::e(Page::imageUrl($cover['file'], 'thumb')) . '" alt="">' : '',
                             $number,
                             $total > 1 ? '<span class="count">' . $total . '</span>' : ''
                         );

@@ -101,6 +101,8 @@ figcaption { margin-top: .4rem; }
 
 /* A grid of small square pictures. */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .5rem; margin: .75rem 0; }
+.tiles button { padding: 3px; }
+.tiles button[aria-pressed=true] { background: var(--prompt); border-color: var(--prompt); }
 .tiles img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .5rem; }
 .no-photo { margin: 0; padding: 1rem .75rem; border: 1px dashed var(--line); border-radius: .75rem; text-align: center; }
 .entry { border-top: 1px solid var(--line); padding: 1.25rem 0; }
@@ -132,8 +134,8 @@ summary { padding: .6rem 0; cursor: pointer; }
     position: relative;
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    max-width: 100%;
+    width: calc(100% - .15rem);
+    max-width: 4rem;
     aspect-ratio: 1;
     margin: 0 auto;
     border-radius: 50%;
@@ -141,6 +143,20 @@ summary { padding: .6rem 0; cursor: pointer; }
     text-decoration: none;
 }
 .calendar .future { color: var(--quiet); opacity: .6; }
+/* A day with a picture: the circle's colors become a frame around it. */
+.calendar .framed { border-radius: .55rem; padding: 3px; }
+.calendar .framed img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: .35rem; background: var(--card); min-height: 0; }
+.calendar .framed .number {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    padding: 0 .25rem;
+    border-radius: .35rem 0;
+    background: var(--card);
+    color: var(--text);
+    font-size: .75rem;
+    line-height: 1rem;
+}
 .calendar .today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--quiet); }
 .calendar .drew { color: var(--on-color); font-weight: 600; }
 .drew-prompt { background: var(--prompt); }

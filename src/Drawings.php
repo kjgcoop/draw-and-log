@@ -140,6 +140,45 @@ final class Drawings
         return $counts;
     }
 
+    /**
+     * The picture that stands for each day of a month: the one you chose, or
+     * else the first. A chosen picture that has since been hidden, or moved to
+     * another date, doesn't count.
+     *
+     * @param string $month like 2026-12
+     * @return array<string, array<string, mixed>> rows from drawing_images, by date
+     */
+    public function coversFor(string $month): array
+    {
+        $covers = [];
+        $rows = $this->db->rows(
+            'SELECT drawings.drawn_on, drawing_images.*
+             FROM drawing_images
+             JOIN drawings ON drawings.id = drawing_images.drawing_id
+             LEFT JOIN covers ON covers.date = drawings.drawn_on AND covers.drawing_image_id = drawing_images.id
+             WHERE drawings.hidden_at IS NULL AND drawing_images.hidden_at IS NULL AND drawn_on BETWEEN ? AND ?
+             ORDER BY drawn_on, covers.date IS NULL, drawing_images.id',
+            ["$month-01", "$month-31"]
+        );
+        foreach ($rows as $row) {
+            $covers[$row['drawn_on']] ??= $row;
+        }
+
+        return $covers;
+    }
+
+    /** Does nothing if the picture isn't from that date. */
+    public function setCover(string $date, int $imageId): void
+    {
+        $this->db->run(
+            'INSERT OR REPLACE INTO covers (date, drawing_image_id)
+             SELECT drawn_on, drawing_images.id
+             FROM drawing_images JOIN drawings ON drawings.id = drawing_images.drawing_id
+             WHERE drawn_on = ? AND drawing_images.id = ?',
+            [$date, $imageId]
+        );
+    }
+
     private function touch(int $id): void
     {
         $this->db->run('UPDATE drawings SET updated_at = ? WHERE id = ?', [Database::timestamp(), $id]);

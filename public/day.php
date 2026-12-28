@@ -14,6 +14,13 @@ if ($date === null) {
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $app->auth->requireFormToken();
+    $app->drawings->setCover($date, (int) ($_POST['cover'] ?? 0));
+    header("Location: day.php?date=$date#cover", true, 303);
+    exit;
+}
+
 $day = $app->days->onDate($date);
 $all = $app->drawings->onDate($date);
 $drawings = array_filter($all, static fn ($drawing) => $drawing['hidden_at'] === null);
@@ -50,6 +57,21 @@ Page::start(Page::niceDate($date));
 
 <?php if (!$drawings): ?>
 <p class="quiet">No drawings logged.</p>
+<?php endif ?>
+
+<?php $choices = array_merge(...array_values($visibleImages)) ?>
+<?php if (count($choices) > 1): ?>
+    <?php $coverId = $app->drawings->coversFor(substr($date, 0, 7))[$date]['id'] ?>
+<h2 id="cover">Cover picture</h2>
+<p class="quiet">Tap the one to show on the calendar.</p>
+<form method="post" class="tiles">
+    <?php Page::formToken($app->auth) ?>
+    <?php foreach ($choices as $image): ?>
+    <button name="cover" value="<?= (int) $image['id'] ?>" aria-pressed="<?= $image['id'] === $coverId ? 'true' : 'false' ?>">
+        <img src="<?= Page::e(Page::imageUrl($image['file'], 'thumb')) ?>" alt="<?= Page::e(Page::alt($image)) ?>">
+    </button>
+    <?php endforeach ?>
+</form>
 <?php endif ?>
 
 <?php if ($date <= $app->today()): ?>

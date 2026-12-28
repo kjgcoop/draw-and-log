@@ -73,6 +73,15 @@ final class Database
         <<<'SQL'
         ALTER TABLE prompts ADD COLUMN sha256 TEXT;      -- of the uploaded picture, to spot the same file twice
         SQL,
+        <<<'SQL'
+        -- The picture chosen to stand for a day on the calendar. Days without
+        -- a row here use their first one. The date is the key, so a day can't
+        -- have two.
+        CREATE TABLE covers (
+            date             TEXT PRIMARY KEY,
+            drawing_image_id INTEGER NOT NULL REFERENCES drawing_images (id)
+        );
+        SQL,
     ];
 
     private readonly \PDO $pdo;

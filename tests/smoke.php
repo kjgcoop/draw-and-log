@@ -213,6 +213,19 @@ check('pictures: can only be changed through their own drawing', $log->drawings-
 check('pictures: the same file again is skipped, and shown if hidden', [
     $log->drawings->addImage($other, $photo), $log->drawings->find($other)['image'], count($log->drawings->images($other)),
 ], [false, $a['file'], 2]);
+$cover = static fn () => $log->drawings->coversFor('2026-12')['2026-12-28']['id'] ?? null;
+check('cover: the first picture, unless you choose', $cover(), $a['id']);
+$log->drawings->setCover('2026-12-28', $b['id']);
+check('cover: the one you chose', $cover(), $b['id']);
+$log->drawings->setCover('2026-12-27', $a['id']);
+$log->drawings->setCover('2026-12-28', 999);
+check("cover: can't be from another day, or made up", [count($log->db->rows('SELECT * FROM covers')), $cover()], [1, $b['id']]);
+$log->drawings->updateImage($other, $b['id'], '', true);
+check('cover: hiding it goes back to the first', $cover(), $a['id']);
+$log->drawings->updateImage($other, $b['id'], '', false);
+$log->drawings->update($other, '2026-12-30', '');
+check('cover: moving it leaves the old day without', [$cover(), $log->drawings->coversFor('2026-12')['2026-12-30']['id']], [null, $a['id']]);
+$log->drawings->update($other, '2026-12-28', '');
 $log->drawings->setHidden($other, true);
 check('drawings: hidden ones leave the calendar and lists', [
     $log->drawings->countsFor('2026-12')['2026-12-28'], in_array($other, array_column($log->drawings->recent(), 'id'), true),
