@@ -28,8 +28,8 @@ final class Ntfy
             'message' => $day['prompt_text'] !== '' ? $day['prompt_text'] : "Today's prompt is a picture.",
             'click' => "$app/index.php",
             'actions' => [
-                ['action' => 'view', 'label' => 'I drew this', 'url' => "$app/log.php?day={$day['id']}"],
-                ['action' => 'view', 'label' => 'Something else', 'url' => "$app/log.php"],
+                ['action' => 'view', 'label' => 'I drew this', 'url' => "$app/entry.php?day={$day['id']}"],
+                ['action' => 'view', 'label' => 'Something else', 'url' => "$app/entry.php"],
                 [
                     'action' => 'http',
                     'label' => 'Sleep',

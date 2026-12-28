@@ -50,7 +50,7 @@ Page::start(Page::niceDate($date));
     <?php Page::drawing($drawing, $visibleImages[$drawing['id']]) ?>
     <p class="links">
         <a href="drawing.php?id=<?= (int) $drawing['id'] ?>">Details</a>
-        <a href="log.php?id=<?= (int) $drawing['id'] ?>">Edit</a>
+        <a href="entry.php?id=<?= (int) $drawing['id'] ?>">Edit</a>
     </p>
 </section>
 <?php endforeach ?>
@@ -78,9 +78,9 @@ Page::start(Page::niceDate($date));
 <h2>Log another drawing</h2>
 <div class="actions">
     <?php if ($day): ?>
-    <a class="button" href="log.php?day=<?= (int) $day['id'] ?>">I drew the prompt</a>
+    <a class="button" href="entry.php?day=<?= (int) $day['id'] ?>">I drew the prompt</a>
     <?php endif ?>
-    <a class="button" href="log.php?date=<?= Page::e($date) ?>">I drew something else</a>
+    <a class="button" href="entry.php?date=<?= Page::e($date) ?>">I drew something else</a>
 </div>
 <?php endif ?>
 

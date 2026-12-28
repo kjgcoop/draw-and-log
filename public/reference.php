@@ -39,7 +39,7 @@ Page::start('Reference');
     <?php if ($reference['hidden_at']): ?>
     <button name="do" value="show">Show in the gallery again</button>
     <?php else: ?>
-    <a class="button primary" href="log.php?ref=<?= (int) $id ?>">Use again</a>
+    <a class="button primary" href="entry.php?ref=<?= (int) $id ?>">Use again</a>
     <button name="do" value="hide">Hide from the gallery</button>
     <?php endif ?>
 </form>

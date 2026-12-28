@@ -72,7 +72,7 @@ Page::start($drawing['day_id'] ? 'I drew the prompt' : 'I drew something else');
 
 <form method="post" class="actions">
     <?php Page::formToken($app->auth) ?>
-    <a class="button" href="log.php?id=<?= (int) $id ?>">Edit</a>
+    <a class="button" href="entry.php?id=<?= (int) $id ?>">Edit</a>
     <?php if ($drawing['hidden_at']): ?>
     <button name="do" value="show">Show this entry again</button>
     <?php else: ?>

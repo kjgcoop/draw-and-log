@@ -69,8 +69,11 @@ async function post(url, data) {
     let response;
     try {
         response = await fetch(url, {method: 'POST', body: data});
-    } catch {
-        throw new Error("Couldn't reach the server.");
+    } catch (error) {
+        // The browser doesn't tell scripts why, but its console and Network tab
+        // do. The server never saw the request, so its log has nothing.
+        console.error(`Couldn't send to ${url}:`, error);
+        throw new Error("The browser couldn't send this. Either the connection dropped, the file was moved, or an ad blocker stopped it.");
     }
     let answer;
     try {

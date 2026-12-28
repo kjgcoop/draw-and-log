@@ -29,8 +29,8 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
     <?php endif ?>
     <?php Page::prompt($day['prompt_text'], $day['prompt_image']) ?>
 <div class="actions">
-    <a class="button primary" href="log.php?day=<?= (int) $day['id'] ?>">I drew this</a>
-    <a class="button" href="log.php">I drew something else</a>
+    <a class="button primary" href="entry.php?day=<?= (int) $day['id'] ?>">I drew this</a>
+    <a class="button" href="entry.php">I drew something else</a>
     <?php if ($prompt['sleep_until']): ?>
     <p class="quiet">Sleeping until <?= Page::e(Page::niceDate($prompt['sleep_until'])) ?>.</p>
     <?php elseif ($prompt['active']): ?>
@@ -43,7 +43,7 @@ Page::start($day && !$isToday ? 'Latest prompt' : "Today's prompt");
 </div>
 <?php else: ?>
 <p>No prompt has gone out yet. <a href="prompts.php">Add some prompts</a>, and the first will arrive at <?= Page::e($app->config->sendAt) ?>.</p>
-<a class="button" href="log.php">I drew something anyway</a>
+<a class="button" href="entry.php">I drew something anyway</a>
 <?php endif ?>
 
 <?php if ($recent): ?>

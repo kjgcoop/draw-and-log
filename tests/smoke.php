@@ -160,7 +160,7 @@ $message = $app->ntfy->promptMessage($day);
 check('notification: shows the prompt', $message['message'], 'a teapot');
 check('notification: has three buttons', array_column($message['actions'], 'label'), ['I drew this', 'Something else', 'Sleep']);
 check('notification: words only means no attachment', isset($message['attach']), false);
-check('notification: "I drew this" opens the form', $message['actions'][0]['url'], "https://draw.example.com/log.php?day={$day['id']}");
+check('notification: "I drew this" opens the form', $message['actions'][0]['url'], "https://draw.example.com/entry.php?day={$day['id']}");
 
 // --- Images ---
 $photo = tempnam(sys_get_temp_dir(), 'dal');
@@ -290,7 +290,7 @@ foreach (['' => 'emptied', 'a cat' => 'made the same as another'] as $text => $w
 }
 
 // --- Login redirects ---
-check('login: returns to our own pages', Auth::safeNext('log.php?day=3'), 'log.php?day=3');
+check('login: returns to our own pages', Auth::safeNext('entry.php?day=3'), 'entry.php?day=3');
 check('login: never leaves the site', Auth::safeNext('https://evil.example.com/'), 'index.php');
 check('login: never leaves the site (protocol-relative)', Auth::safeNext('//evil.example.com/a.php'), 'index.php');
 

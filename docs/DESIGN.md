@@ -66,6 +66,10 @@ pictures in a pop-up, and uploads them one at a time to `upload.php`, so that on
 bad file or a lost connection doesn't spoil the rest. Without it, forms upload
 everything in one request and pictures open as pages.
 
+Ad blockers match on addresses, so avoid names that sound like tracking for
+anything a script requests. The drawing form was `log.php` until EasyPrivacy's
+rule for `/log.php?id` broke it.
+
 ## Docker
 
 - One image, two containers: Apache with PHP, and a loop that takes the place of

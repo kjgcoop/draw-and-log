@@ -167,6 +167,11 @@ To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php 
 - **An image is refused for having too many megapixels, or a drawing says "Too
   big to preview":** raise `IMAGE_MAX_MEGAPIXELS` in `.env`. Drawings that are
   already uploaded get their preview the next time you look at them.
+- **"The browser couldn't send this":** the request never reached the server, so
+  there's nothing in its log. Open the browser's developer tools (F12) and look
+  at the Network tab, which says why. If it's an ad blocker, allow this site.
+- **Anything else:** `docker compose logs -f` shows every request and any PHP
+  errors. Without Docker, look in your web server's access and error logs.
 - **Locked out after too many wrong passwords:** wait 15 minutes.
 
 ## Updating without Docker
