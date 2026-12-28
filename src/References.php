@@ -40,6 +40,7 @@ final class References
             $id = $this->db->lastId();
         }
         $this->link($drawingId, $id);
+        $this->db->run('UPDATE drawings SET updated_at = ? WHERE id = ?', [Database::timestamp(), $drawingId]);
 
         return !$same;
     }

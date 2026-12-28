@@ -80,8 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST) {
         }
         // The entry was saved, so go on from there rather than making a second one.
         Page::start('Some photos were refused');
-        foreach ($errors as $message) {
-            echo '<p class="error" role="alert">', Page::e($message), "</p>\n";
+        foreach ($errors as $refused) {
+            echo '<p class="error" role="alert">', Page::e("{$refused['name']}: {$refused['message']}"), "</p>\n";
         }
         echo '<p>Everything else was saved. <a href="log.php?id=', $id, '">Add more photos</a> or <a href="', Page::e($next), "\">see the entry</a>.</p>\n";
         Page::end();

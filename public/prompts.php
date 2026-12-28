@@ -14,7 +14,7 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$_POST) {
         // PHP throws the whole form away when an upload exceeds post_max_size.
-        $errors[] = 'Those pictures are larger than the server allows.';
+        $errors[] = ['name' => 'Nothing was added', 'message' => 'Those pictures are larger than the server allows.'];
     } else {
         $app->auth->requireFormToken();
         switch ($_POST['do'] ?? '') {
@@ -48,7 +48,7 @@ $wordless = $app->prompts->countWordless();
 Page::start('Prompts');
 ?>
 <?php foreach ($errors as $error): ?>
-<p class="error" role="alert"><?= Page::e($error) ?></p>
+<p class="error" role="alert"><?= Page::e("{$error['name']}: {$error['message']}") ?></p>
 <?php endforeach ?>
 <?php if (isset($_GET['added'])): ?>
 <p class="notice" role="status">Added <?= (int) $_GET['added'] ?>.<?= empty($_GET['skipped']) ? ' Any already on the list were skipped.' : ' Skipped ' . (int) $_GET['skipped'] . ' already on the list.' ?></p>

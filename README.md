@@ -1,7 +1,8 @@
 # draw-and-log
 
 Sends one drawing prompt a day to your phone, from a list you curate, and logs
-what you drew. Prompts can be words, a picture, or both.
+what you drew, with photos and the references you used. Prompts can be words, a
+picture, or both.
 
 Plain PHP and SQLite. Notifications go through [ntfy](https://ntfy.sh), so
 there's no Android code. See [docs/DESIGN.md](docs/DESIGN.md) for how it
@@ -72,7 +73,7 @@ steps assume Caddy.
 After changing `.env`, run `docker compose up -d` again. `restart` isn't enough,
 because it keeps the old settings.
 
-To update: `git pull && docker compose up -d --build`
+To update, back up `data/` and then run `git pull && docker compose up -d --build`
 
 To see what's happening: `docker compose logs -f`
 
@@ -124,9 +125,10 @@ For running it directly on a web server, without Docker:
    ```
 
    To upload photos straight from a phone, PHP's `upload_max_filesize` and
-   `post_max_size` probably need raising from their defaults (2M and 8M), to
-   20M or so. The upload forms show the limit that's in effect. Change the
-   `php.ini` your web server uses, which isn't the command line's.
+   `post_max_size` need raising from their defaults (2M and 8M). Your drawings
+   are kept at full size, so this is the only limit on them: the Docker setup
+   uses 256M and 260M. The upload forms show the limit that's in effect. Change
+   the `php.ini` your web server uses, which isn't the command line's.
 
 5. **Subscribe on your phone.** In the ntfy app, add the topic from `.env`.
    Then check that it arrives:
@@ -162,8 +164,9 @@ To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php 
   the ntfy app.
 - **The Sleep button fails:** your phone must be able to reach `APP_URL`. The
   button also stops working once a newer prompt has gone out.
-- **An image is refused for having too many megapixels:** raise
-  `IMAGE_MAX_MEGAPIXELS` in `.env`.
+- **An image is refused for having too many megapixels, or a drawing says "Too
+  big to preview":** raise `IMAGE_MAX_MEGAPIXELS` in `.env`. Drawings that are
+  already uploaded get their preview the next time you look at them.
 - **Locked out after too many wrong passwords:** wait 15 minutes.
 
 ## Updating without Docker
@@ -173,13 +176,18 @@ git pull
 composer install --no-dev
 ```
 
-The database updates itself the next time a page or the cron job runs.
+The database updates itself the next time a page or the cron job runs. An older
+version can't use an updated database, so back up `data/` first.
 
 ## Backups
 
-Everything you've made is in `data/`: the database and `images/`. That's true
-with Docker too: it's the same folder on the machine, not a Docker volume. It
-belongs to the web server's user, so your backup needs permission to read it.
+Everything you've made is in `data/`: the database and `images/`. Full-size
+drawings are in `images/originals/`, and can include where a photo was taken.
+`images/screen/` and `images/thumbs/` can be left out, because they're made
+again when needed.
+
+That's true with Docker too: it's the same folder on the machine, not a Docker
+volume. It belongs to the web server's user, so your backup needs permission to read it.
 
 ## Tests
 

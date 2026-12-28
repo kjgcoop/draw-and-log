@@ -34,7 +34,7 @@ body {
 }
 
 nav, main { max-width: 36rem; margin: 0 auto; padding: 0 1rem; }
-nav { display: flex; flex-wrap: wrap; gap: 0 1.1rem; padding-top: .5rem; }
+nav { display: flex; flex-wrap: wrap; gap: 0 .9rem; font-size: 1rem; padding-top: .5rem; }
 nav a { padding: .6rem 0; }
 main { padding-bottom: 3rem; }
 a { color: var(--prompt); }
@@ -114,6 +114,7 @@ fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
 .entry { border-top: 1px solid var(--line); padding: 1.25rem 0; }
 .edit-image { display: grid; grid-template-columns: 6rem 1fr; gap: .75rem; }
 .edit-image > div { display: grid; gap: .5rem; min-width: 0; }
+.edit-image label { align-content: start; }
 .edit-image img { display: block; border-radius: .5rem; }
 .check { display: flex; align-items: center; gap: .6rem; }
 .check input { width: 1.4rem; min-height: 1.4rem; }
@@ -140,7 +141,7 @@ summary { padding: .6rem 0; cursor: pointer; }
     position: relative;
     display: grid;
     place-items: center;
-    width: calc(100% - .15rem);
+    width: calc(100% - .4rem);
     max-width: 4rem;
     aspect-ratio: 1;
     margin: 0 auto;

@@ -54,7 +54,7 @@ try {
     $answer(['error' => "The server couldn't save it. Its log says why."], 500);
 }
 if ($result['errors']) {
-    $answer(['error' => $result['errors'][0]], 422);
+    $answer(['error' => $result['errors'][0]['message']], 422);
 }
 if (!$result['added'] && !$result['skipped']) {
     $answer(['error' => 'No picture arrived.'], 422);

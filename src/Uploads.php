@@ -12,7 +12,7 @@ final class Uploads
      *
      * @param callable(string): bool $add takes a path, returns false if it already had that file,
      *                                    throws InvalidArgumentException to refuse it
-     * @return array{added: int, skipped: int, errors: list<string>}
+     * @return array{added: int, skipped: int, errors: list<array{name: string, message: string}>}
      */
     public static function each(string $field, callable $add): array
     {
@@ -21,7 +21,7 @@ final class Uploads
             try {
                 $add(Images::uploadedFile($file)) ? $result['added']++ : $result['skipped']++;
             } catch (\InvalidArgumentException $e) {
-                $result['errors'][] = $file['name'] . ': ' . $e->getMessage();
+                $result['errors'][] = ['name' => (string) $file['name'], 'message' => $e->getMessage()];
             }
         }
 
