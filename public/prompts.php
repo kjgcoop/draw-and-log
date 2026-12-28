@@ -2,54 +2,59 @@
 
 declare(strict_types=1);
 
-use Kjgcoop\DrawAndLog\Images;
 use Kjgcoop\DrawAndLog\Page;
+use Kjgcoop\DrawAndLog\Uploads;
 
 /** @var Kjgcoop\DrawAndLog\App $app */
 $app = require __DIR__ . '/../bootstrap.php';
 $app->auth->requireLogin();
 
-$error = '';
-$caption = '';
+$errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$_POST) {
         // PHP throws the whole form away when an upload exceeds post_max_size.
-        $error = 'That image is larger than the server allows.';
+        $errors[] = 'Those pictures are larger than the server allows.';
     } else {
         $app->auth->requireFormToken();
-        try {
-            switch ($_POST['do'] ?? '') {
-                case 'add-lines':
-                    $added = $app->prompts->addLines((string) ($_POST['lines'] ?? ''));
-                    header("Location: prompts.php?added=$added", true, 303);
+        switch ($_POST['do'] ?? '') {
+            case 'add-lines':
+                $added = $app->prompts->addLines((string) ($_POST['lines'] ?? ''));
+                header("Location: prompts.php?added=$added", true, 303);
+                exit;
+            case 'add-images':
+                // Only used without app.js, which sends them to upload.php instead.
+                set_time_limit(180);
+                $result = Uploads::each('images', $app->prompts->addImage(...));
+                $errors = $result['errors'];
+                if (!$errors) {
+                    header("Location: prompts.php?added={$result['added']}&skipped={$result['skipped']}", true, 303);
                     exit;
-                case 'add-image':
-                    $caption = (string) ($_POST['caption'] ?? '');
-                    $app->prompts->add($caption, $app->images->store(Images::uploadedFile($_FILES['image'] ?? [])));
-                    header('Location: prompts.php?added=1', true, 303);
-                    exit;
-                case 'retire':
-                case 'restore':
-                    $app->prompts->setActive((int) ($_POST['id'] ?? 0), $_POST['do'] === 'restore');
-                    header('Location: prompts.php', true, 303);
-                    exit;
-            }
-        } catch (InvalidArgumentException $e) {
-            $error = $e->getMessage();
+                }
+                break;
+            case 'retire':
+            case 'restore':
+                $app->prompts->setActive((int) ($_POST['id'] ?? 0), $_POST['do'] === 'restore');
+                header('Location: prompts.php', true, 303);
+                exit;
         }
     }
 }
 
 $prompts = $app->prompts->all();
 $activeCount = count(array_filter($prompts, static fn ($p) => $p['active']));
+$wordless = $app->prompts->countWordless();
 
 Page::start('Prompts');
 ?>
-<?php if ($error): ?>
+<?php foreach ($errors as $error): ?>
 <p class="error" role="alert"><?= Page::e($error) ?></p>
-<?php elseif (isset($_GET['added'])): ?>
-<p class="notice" role="status">Added <?= (int) $_GET['added'] ?>. Any already on the list were skipped.</p>
+<?php endforeach ?>
+<?php if (isset($_GET['added'])): ?>
+<p class="notice" role="status">Added <?= (int) $_GET['added'] ?>.<?= empty($_GET['skipped']) ? ' Any already on the list were skipped.' : ' Skipped ' . (int) $_GET['skipped'] . ' already on the list.' ?></p>
+<?php endif ?>
+<?php if ($wordless): ?>
+<p><a class="button" href="words.php">Add words to pictures (<?= $wordless ?> without)</a></p>
 <?php endif ?>
 
 <form method="post">
@@ -60,15 +65,12 @@ Page::start('Prompts');
     <button class="primary" name="do" value="add-lines">Add words</button>
 </form>
 
-<form method="post" enctype="multipart/form-data">
+<form <?= Page::uploadForm() ?> data-next="prompts.php?from=upload">
     <?php Page::formToken($app->auth) ?>
-    <label>Add a picture <small><?= Page::e(Page::uploadHint()) ?></small>
-        <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" required>
+    <label>Add pictures <small><?= Page::e(Page::uploadHint()) ?> You can add words afterwards.</small>
+        <input type="file" name="images[]" data-kind="prompt" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
     </label>
-    <label>Words to go with it (optional)
-        <input type="text" name="caption" value="<?= Page::e($caption) ?>">
-    </label>
-    <button class="primary" name="do" value="add-image">Add picture</button>
+    <button class="primary" name="do" value="add-images">Add pictures</button>
 </form>
 
 <h2><?= $activeCount ?> in rotation</h2>
@@ -83,6 +85,7 @@ Page::start('Prompts');
             <?php if ($prompt['sleep_until']): ?>
             <small>sleeping until <?= Page::e(Page::niceDate($prompt['sleep_until'])) ?></small>
             <?php endif ?>
+            <small><a href="prompt.php?id=<?= (int) $prompt['id'] ?>">Edit</a></small>
         </span>
         <form method="post">
             <?php Page::formToken($app->auth) ?>

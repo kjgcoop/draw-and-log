@@ -70,6 +70,9 @@ final class Database
             SELECT id, image, created_at FROM drawings WHERE image IS NOT NULL ORDER BY id;
         ALTER TABLE drawings DROP COLUMN image;
         SQL,
+        <<<'SQL'
+        ALTER TABLE prompts ADD COLUMN sha256 TEXT;      -- of the uploaded picture, to spot the same file twice
+        SQL,
     ];
 
     private readonly \PDO $pdo;

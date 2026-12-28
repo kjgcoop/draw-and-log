@@ -7,7 +7,7 @@ namespace Kjgcoop\DrawAndLog;
 /** The curated list, and the rules for choosing from it. */
 final class Prompts
 {
-    public function __construct(private readonly Database $db)
+    public function __construct(private readonly Database $db, private readonly Images $images)
     {
     }
 
@@ -29,14 +29,63 @@ final class Prompts
         });
     }
 
-    public function add(string $text, ?string $image): int
+    /**
+     * Adds a picture prompt, unless the same file is already on the list.
+     *
+     * @param string $source path to the uploaded file
+     * @return bool false if it was already there
+     * @throws \InvalidArgumentException with a message fit to show the user
+     */
+    public function addImage(string $source, string $text = ''): bool
+    {
+        $hash = (string) hash_file('sha256', $source);
+        if ($this->db->row('SELECT id FROM prompts WHERE sha256 = ?', [$hash])) {
+            return false;
+        }
+        $this->add($text, $this->images->store($source), $hash);
+
+        return true;
+    }
+
+    public function add(string $text, ?string $image, ?string $hash = null): int
     {
         $this->db->run(
-            'INSERT INTO prompts (text, image, created_at) VALUES (?, ?, ?)',
-            [trim($text), $image, Database::timestamp()]
+            'INSERT INTO prompts (text, image, sha256, created_at) VALUES (?, ?, ?, ?)',
+            [trim($text), $image, $hash, Database::timestamp()]
         );
 
         return $this->db->lastId();
+    }
+
+    /**
+     * Changes the words. Days it has already gone out on keep the old ones.
+     *
+     * @throws \InvalidArgumentException with a message fit to show the user
+     */
+    public function setText(int $id, string $text): void
+    {
+        $text = trim($text);
+        $prompt = $this->find($id);
+        if ($prompt && $prompt['image'] === null) {
+            if ($text === '') {
+                throw new \InvalidArgumentException("This prompt has no picture, so it needs some words. If you don't want it any more, retire it.");
+            }
+            if ($this->db->row('SELECT id FROM prompts WHERE text = ? AND image IS NULL AND id <> ?', [$text, $id])) {
+                throw new \InvalidArgumentException('Another prompt already has those words.');
+            }
+        }
+        $this->db->run('UPDATE prompts SET text = ? WHERE id = ?', [$text, $id]);
+    }
+
+    /** Pictures in rotation that don't have words yet, oldest first. @return list<array<string, mixed>> */
+    public function wordless(int $limit): array
+    {
+        return $this->db->rows("SELECT * FROM prompts WHERE active = 1 AND text = '' ORDER BY id LIMIT ?", [$limit]);
+    }
+
+    public function countWordless(): int
+    {
+        return $this->db->row("SELECT COUNT(*) AS n FROM prompts WHERE active = 1 AND text = ''")['n'];
     }
 
     /** @return list<array<string, mixed>> */

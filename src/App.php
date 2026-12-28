@@ -26,7 +26,7 @@ final class App
             $config->imageMaxMegapixels,
             $config->imageLinkDays,
         );
-        $this->prompts = new Prompts($this->db);
+        $this->prompts = new Prompts($this->db, $this->images);
         $this->days = new Days($this->db, $this->prompts);
         $this->drawings = new Drawings($this->db, $this->images);
         $this->auth = new Auth($config, $this->db);

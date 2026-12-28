@@ -169,4 +169,6 @@ summary { padding: .6rem 0; cursor: pointer; }
 .prompt-list .zoom { flex: none; }
 .prompt-list img { display: block; width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: .4rem; }
 .prompt-list form { margin: 0; }
+/* Save stays in reach while you work down the list. */
+.sticky { position: sticky; bottom: .75rem; }
 .retired span { color: var(--quiet); text-decoration: line-through; }

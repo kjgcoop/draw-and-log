@@ -236,6 +236,30 @@ try {
 check('images: other files are refused', $refused, true);
 unlink($photo);
 
+// --- Picture prompts and editing ---
+$app = app("a teapot\na cat");
+$file = tempnam(sys_get_temp_dir(), 'dal');
+imagepng(imagecreatetruecolor(300, 200), $file);
+check('prompts: the same picture is only added once', [$app->prompts->addImage($file), $app->prompts->addImage($file)], [true, false]);
+unlink($file);
+$pictures = $app->prompts->wordless(10);
+check('prompts: pictures without words can be found', [count($pictures), $app->prompts->countWordless()], [1, 1]);
+$app->prompts->setText($pictures[0]['id'], ' a hill ');
+check('prompts: words can be added later', [$app->prompts->find($pictures[0]['id'])['text'], $app->prompts->countWordless()], ['a hill', 0]);
+$day = send($app, '2026-12-28');
+$app->prompts->setText($day['prompt_id'], 'changed');
+check('prompts: editing leaves history alone', $app->days->find($day['id'])['prompt_text'], $day['prompt_text']);
+$app = app("a teapot\na cat");
+foreach (['' => 'emptied', 'a cat' => 'made the same as another'] as $text => $what) {
+    try {
+        $app->prompts->setText(1, $text);
+        $refused = false;
+    } catch (InvalidArgumentException) {
+        $refused = true;
+    }
+    check("prompts: one without a picture can't be $what", $refused, true);
+}
+
 // --- Login redirects ---
 check('login: returns to our own pages', Auth::safeNext('log.php?day=3'), 'log.php?day=3');
 check('login: never leaves the site', Auth::safeNext('https://evil.example.com/'), 'index.php');
