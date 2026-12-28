@@ -9,7 +9,7 @@ use Kjgcoop\DrawAndLog\Uploads;
 //   {"added": true}      or false, if that file was already there
 //   {"error": "..."}     with a message to show next to the file's name
 //
-// Fields: form_token, file, kind (prompt, drawing or reference), and drawing (its
+// Fields: form_token, file, note (only used for drawings), kind (prompt, drawing or reference), and drawing (its
 // ID, for the last two).
 
 /** @var Kjgcoop\DrawAndLog\App $app */
@@ -40,9 +40,10 @@ set_time_limit(180);
 
 $drawing = isset($_POST['drawing']) ? $app->drawings->find((int) $_POST['drawing']) : null;
 $kind = $_POST['kind'] ?? '';
+$note = is_string($_POST['note'] ?? null) ? $_POST['note'] : '';
 $add = match (true) {
     $kind === 'prompt' => $app->prompts->addImage(...),
-    $kind === 'drawing' && $drawing !== null => fn (string $path) => $app->drawings->addImage($drawing['id'], $path),
+    $kind === 'drawing' && $drawing !== null => fn (string $path) => $app->drawings->addImage($drawing['id'], $path, $note),
     $kind === 'reference' && $drawing !== null => fn (string $path) => $app->references->addTo($drawing['id'], $path),
     default => $answer(['error' => 'There is nowhere to put that picture.'], 400),
 };

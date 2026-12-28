@@ -67,10 +67,10 @@ Page::start('Prompts');
 
 <form <?= Page::uploadForm() ?> data-next="prompts.php?from=upload">
     <?php Page::formToken($app->auth) ?>
-    <label>Add pictures <small><?= Page::e(Page::uploadHint()) ?> You can add words afterwards.</small>
-        <input type="file" name="images[]" data-kind="prompt" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
+    <label><span>Choose pictures</span> <small><?= Page::e(Page::uploadHint()) ?> You can add words afterwards.</small>
+        <input type="file" name="images[]" data-kind="prompt" data-more="Choose more pictures" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
     </label>
-    <button class="primary" name="do" value="add-images">Add pictures</button>
+    <button class="primary" name="do" value="add-images">Upload pictures</button>
 </form>
 
 <h2><?= $activeCount ?> in rotation</h2>

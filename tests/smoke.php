@@ -213,6 +213,11 @@ check('pictures: can only be changed through their own drawing', $log->drawings-
 check('pictures: the same file again is skipped, and shown if hidden', [
     $log->drawings->addImage($other, $photo), $log->drawings->find($other)['image'], count($log->drawings->images($other)),
 ], [false, $a['file'], 2]);
+check('pictures: a skipped one keeps its note, unless there is a new one', [
+    $log->drawings->images($other)[0]['note'],
+    $log->drawings->addImage($other, $photo, ' newer '),
+    $log->drawings->images($other)[0]['note'],
+], ['a note', false, 'newer']);
 $cover = static fn () => $log->drawings->coversFor('2026-12')['2026-12-28']['id'] ?? null;
 check('cover: the first picture, unless you choose', $cover(), $a['id']);
 $log->drawings->setCover('2026-12-28', $b['id']);

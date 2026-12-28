@@ -76,26 +76,32 @@ final class Drawings
 
     /**
      * Adds a picture, keeping the exact file. If this drawing already has the
-     * same file, it isn't stored again, but it's shown again if it was hidden.
+     * same file, it isn't stored again, but it's shown again if it was hidden,
+     * and takes the new note if there is one.
      *
      * @param string $source path to the uploaded file
      * @return bool false if this drawing already had it
      * @throws \InvalidArgumentException with a message fit to show the user
      */
-    public function addImage(int $drawingId, string $source): bool
+    public function addImage(int $drawingId, string $source, string $note = ''): bool
     {
+        $note = trim($note);
         $hash = (string) hash_file('sha256', $source);
         $same = $this->db->row('SELECT id FROM drawing_images WHERE drawing_id = ? AND sha256 = ?', [$drawingId, $hash]);
         if ($same) {
-            $this->db->run('UPDATE drawing_images SET hidden_at = NULL WHERE id = ?', [$same['id']]);
+            $this->db->run(
+                "UPDATE drawing_images SET hidden_at = NULL, note = COALESCE(NULLIF(?, ''), note) WHERE id = ?",
+                [$note, $same['id']]
+            );
+            $this->touch($drawingId);
 
             return false;
         }
 
         $stored = $this->images->storeWithOriginal($source);
         $this->db->run(
-            'INSERT INTO drawing_images (drawing_id, file, original, sha256, created_at) VALUES (?, ?, ?, ?, ?)',
-            [$drawingId, $stored['file'], $stored['original'], $hash, Database::timestamp()]
+            'INSERT INTO drawing_images (drawing_id, file, original, sha256, note, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [$drawingId, $stored['file'], $stored['original'], $hash, $note, Database::timestamp()]
         );
         $this->touch($drawingId);
 

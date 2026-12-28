@@ -62,7 +62,7 @@ to draw, leave it out.
 ## JavaScript
 
 `public/app.js` is the only script, with no libraries or build step. It opens
-pictures in a pop-up, lets you choose pictures in several goes, and uploads them one at a time to `upload.php`, so that one
+pictures in a pop-up, lists chosen pictures with a note for each, and uploads them one at a time to `upload.php`, so that one
 bad file or a lost connection doesn't spoil the rest. Without it, forms upload
 everything in one request and pictures open as pages.
 

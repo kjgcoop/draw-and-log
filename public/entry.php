@@ -125,10 +125,10 @@ if ($day) {
         </div>
     </div>
     <?php endforeach ?>
-    <label><?= $images ? 'Add more photos' : 'Photos (optional, as many as you like)' ?> <small><?= Page::e(Page::uploadHint()) ?></small>
-        <input type="file" name="photos[]" data-kind="drawing" accept="image/*" multiple>
+    <label><span><?= $images ? 'Add more photos' : 'Add photos' ?></span> <small><?= Page::e(Page::uploadHint()) ?></small>
+        <input type="file" name="photos[]" data-kind="drawing" data-more="Add more photos" data-note="About this picture (optional)" accept="image/*" multiple>
     </label>
-    <label>Notes (optional)
+    <label>Notes about the whole entry (optional)
         <textarea name="note" rows="4"><?= Page::e($note) ?></textarea>
     </label>
     <label>When
@@ -136,8 +136,8 @@ if ($day) {
     </label>
     <details<?= $hasChosen ? ' open' : '' ?>>
         <summary>Reference pictures</summary>
-        <label>Add new ones <small><?= Page::e(Page::uploadHint()) ?></small>
-            <input type="file" name="reference_photos[]" data-kind="reference" accept="image/*" multiple>
+        <label><span>Add reference pictures</span> <small><?= Page::e(Page::uploadHint()) ?></small>
+            <input type="file" name="reference_photos[]" data-kind="reference" data-more="Add more reference pictures" accept="image/*" multiple>
         </label>
         <?php if ($references): ?>
         <fieldset>

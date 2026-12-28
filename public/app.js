@@ -3,7 +3,7 @@
 // Everything still works without this file. It adds three conveniences:
 //
 // 1. Tapping a picture opens it in a pop-up instead of leaving the page.
-// 2. Choosing pictures again adds to the ones already chosen, with previews.
+// 2. Chosen pictures are listed, with a note for each, and you can keep adding more.
 // 3. Uploads go one file at a time, so that one bad file, or a lost connection,
 //    doesn't spoil the rest.
 
@@ -60,22 +60,36 @@ window.addEventListener('popstate', () => {
 
 // --- 2. Choosing pictures ---
 //
-// Normally, choosing again replaces whatever was chosen before. That makes it
-// hard to add photos from different albums, or to take them one at a time.
+// Normally, choosing again replaces whatever was chosen before, and there's
+// nowhere to write about each picture. So the browser's own file field is hidden,
+// its label becomes an "add" button, and the pictures are listed above it.
+//
+// On the field: data-more is the button's text once something has been chosen,
+// and data-note, if it's there, gives each picture a text box with that label.
+
+/** For each file field, its chosen pictures: a Map of {file, note}, where note is a text box or null. */
+const selections = new Map();
 
 for (const input of document.querySelectorAll('input[type=file][multiple]')) {
-    const chosen = new Map(); // From a key that identifies the file, to the file.
-    const previews = make('div', {className: 'tiles previews', hidden: true});
-    const hint = make('p', {className: 'quiet', hidden: true}, 'Choose again to add more.');
-    input.closest('label').after(previews, hint);
+    const chosen = new Map();
+    selections.set(input, chosen);
 
-    // Puts the whole collection back into the input, so that the rest of the
-    // page, and the browser, see one ordinary selection.
+    const label = input.closest('label');
+    const text = label.querySelector('span');
+    const emptyText = text.textContent;
+    const wantsNotes = 'note' in input.dataset;
+    const list = make('div', {className: wantsNotes ? 'chosen' : 'tiles', hidden: true});
+    label.classList.add('add-files');
+    label.before(list);
+
+    // Puts the whole collection back into the field, so that the browser sees
+    // one ordinary selection.
     const update = () => {
         const files = new DataTransfer();
-        chosen.forEach((file) => files.items.add(file));
+        chosen.forEach(({file}) => files.items.add(file));
         input.files = files.files;
-        previews.hidden = hint.hidden = !chosen.size;
+        list.hidden = !chosen.size;
+        text.textContent = chosen.size ? input.dataset.more : emptyText;
     };
 
     const add = () => {
@@ -84,21 +98,25 @@ for (const input of document.querySelectorAll('input[type=file][multiple]')) {
             if (chosen.has(key)) {
                 continue;
             }
-            chosen.set(key, file);
 
             // The page's security policy has to allow blob: images. See Page.php.
             const image = make('img', {src: URL.createObjectURL(file), alt: file.name, decoding: 'async'});
-            const remove = make('button', {type: 'button'}, '\u00d7');
+            const remove = make('button', {type: 'button', className: 'remove'}, wantsNotes ? 'Remove' : '\u00d7');
             remove.setAttribute('aria-label', `Remove ${file.name}`);
-            const tile = make('div', {}, image, remove);
+            const note = wantsNotes ? make('textarea', {rows: 2}) : null;
+            const row = note
+                ? make('div', {className: 'edit-image'}, image, make('div', {}, make('label', {}, input.dataset.note, note), remove))
+                : make('div', {className: 'preview'}, image, remove);
+
+            chosen.set(key, {file, note});
             remove.addEventListener('click', () => {
                 URL.revokeObjectURL(image.src);
                 chosen.delete(key);
-                tile.remove();
+                row.remove();
                 update();
                 input.focus();
             });
-            previews.append(tile);
+            list.append(row);
         }
         update();
     };
@@ -144,7 +162,8 @@ for (const form of document.querySelectorAll('form[data-upload]')) {
     form.after(status);
 
     form.addEventListener('submit', async (event) => {
-        const queue = inputs.flatMap((input) => [...input.files].map((file) => ({file, kind: input.dataset.kind})));
+        const queue = inputs.flatMap((input) => 
+            [...selections.get(input).values()].map(({file, note}) => ({file, kind: input.dataset.kind, note: note?.value ?? ''})));
         if (!queue.length) {
             return; // Nothing to upload, so the browser can send the form as usual.
         }
@@ -191,6 +210,7 @@ for (const form of document.querySelectorAll('form[data-upload]')) {
                 if (saved.drawing) {
                     data.set('drawing', saved.drawing);
                 }
+                data.set('note', item.note);
                 data.set('file', item.file);
                 (await post('upload.php', data)).added ? totals.added++ : totals.skipped++;
             } catch (error) {
