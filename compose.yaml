@@ -13,6 +13,7 @@ x-app: &app
     DATA_DIR: /app/data
   volumes:
     - ./data:/app/data
+    - ./logs:/app/logs
 
 services:
   # This name is also the address that Caddy uses, so it needs to be unique on

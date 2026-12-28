@@ -1,6 +1,7 @@
-# Settings and drawings must never end up inside the image.
+# Settings, drawings and logs must never end up inside the image.
 .env
 data
+logs
 .git
 .gitignore
 .dockerignore

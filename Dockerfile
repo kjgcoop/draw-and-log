@@ -21,7 +21,7 @@ COPY docker/entrypoint.sh /usr/local/bin/draw-and-log-entrypoint
 WORKDIR /app
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
-RUN mkdir -p data && chmod +x /usr/local/bin/draw-and-log-entrypoint \
+RUN mkdir -p data logs && chmod +x /usr/local/bin/draw-and-log-entrypoint \
     # Fail now, rather than on the first upload, if anything is missing.
     && php -r 'exit(array_diff(["curl", "exif", "fileinfo", "gd", "mbstring", "pdo_sqlite"], get_loaded_extensions()) ? 1 : 0);' \
     && php -r 'exit(imagetypes() & IMG_JPG && imagetypes() & IMG_PNG && imagetypes() & IMG_WEBP ? 0 : 1);'

@@ -75,7 +75,15 @@ because it keeps the old settings.
 
 To update, back up `data/` and then run `git pull && docker compose up -d --build`
 
-To see what's happening: `docker compose logs -f`
+To see what's happening: `docker compose logs -f`. That forgets everything when
+the containers are removed or replaced, so the same messages are kept in `logs/`:
+
+- `access.log`: every request
+- `error.log`: Apache's and PHP's errors
+- `scheduler.log`: prompts sent, and any that couldn't be
+
+They grow slowly but are never trimmed. To empty one, even while the app is
+running: `sudo truncate -s 0 logs/access.log`
 
 ## Requirements
 
@@ -170,8 +178,7 @@ To get today's prompt without waiting: `sudo -u www-data php bin/send-daily.php 
 - **"The browser couldn't send this":** the request never reached the server, so
   there's nothing in its log. Open the browser's developer tools (F12) and look
   at the Network tab, which says why. If it's an ad blocker, allow this site.
-- **Anything else:** `docker compose logs -f` shows every request and any PHP
-  errors. Without Docker, look in your web server's access and error logs.
+- **Anything else:** look in `logs/`. Without Docker, look in your web server's access and error logs.
 - **Locked out after too many wrong passwords:** wait 15 minutes.
 
 ## Updating without Docker
