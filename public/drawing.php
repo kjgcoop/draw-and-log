@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $images = $app->drawings->images($id);
 $shown = array_filter($images, static fn ($image) => $image['hidden_at'] === null);
 $hiddenCount = count($images) - count($shown);
+$references = $app->references->of($id);
 $day = $drawing['drawn_on'];
 
 Page::start($drawing['day_id'] ? 'I drew the prompt' : 'I drew something else');
@@ -58,6 +59,15 @@ Page::start($drawing['day_id'] ? 'I drew the prompt' : 'I drew something else');
 <?php if ($drawing['day_id']): ?>
 <h2>The prompt</h2>
     <?php Page::prompt($drawing['prompt_text'], $drawing['prompt_image']) ?>
+<?php endif ?>
+
+<?php if ($references): ?>
+<h2>References</h2>
+<div class="tiles">
+    <?php foreach ($references as $reference): ?>
+        <?php Page::picture($reference['file'], 'Reference picture') ?>
+    <?php endforeach ?>
+</div>
 <?php endif ?>
 
 <form method="post" class="actions">

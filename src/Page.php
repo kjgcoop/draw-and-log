@@ -31,6 +31,7 @@ final class Page
     <a href="index.php">Today</a>
     <a href="calendar.php">Calendar</a>
     <a href="prompts.php">Prompts</a>
+    <a href="references.php">References</a>
 </nav>
 <?php endif ?>
 <main>

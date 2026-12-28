@@ -8,7 +8,8 @@ use Kjgcoop\DrawAndLog\Uploads;
 // One form for three jobs. Nothing is recorded until it's saved.
 //
 //   log.php?day=ID     "I drew this": a drawing of that day's prompt
-//   log.php            "Something else" (?date=YYYY-MM-DD fills in the date)
+//   log.php            "Something else" (?date=YYYY-MM-DD fills in the date,
+//                      and ?ref=ID picks a reference picture)
 //   log.php?id=ID      change a drawing
 //
 // The form posts back to the same address, so these survive an upload that's
@@ -32,6 +33,7 @@ if ((isset($_GET['id']) && !$drawing) || ($dayId !== null && !$day)) {
 $error = '';
 $date = $drawing['drawn_on'] ?? $day['date'] ?? Page::validDate($_GET['date'] ?? null) ?? $app->today();
 $note = $drawing['note'] ?? '';
+$chosen = $drawing ? array_column($app->references->of($drawing['id']), 'id') : [(int) ($_GET['ref'] ?? 0)];
 $ajax = isset($_POST['ajax']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST) {
@@ -40,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST) {
     $app->auth->requireFormToken();
 
     $note = is_string($_POST['note'] ?? null) ? $_POST['note'] : '';
+    $chosen = array_map(intval(...), is_array($_POST['references'] ?? null) ? $_POST['references'] : []);
     $postedDate = Page::validDate($_POST['drawn_on'] ?? null);
     if ($postedDate === null) {
         $error = 'Please choose a date.';
@@ -58,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST) {
             $id = $app->drawings->add($date, $dayId, $note);
         }
 
+        $app->references->choose($id, $chosen);
+
         $next = "drawing.php?id=$id&saved=1";
         if ($ajax) {
             header('Content-Type: application/json');
@@ -67,13 +72,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST) {
 
         set_time_limit(180);
         $result = Uploads::each('photos', fn (string $path) => $app->drawings->addImage($id, $path));
-        if (!$result['errors']) {
+        $references = Uploads::each('reference_photos', fn (string $path) => $app->references->addTo($id, $path));
+        $errors = array_merge($result['errors'], $references['errors']);
+        if (!$errors) {
             header("Location: $next", true, 303);
             exit;
         }
         // The entry was saved, so go on from there rather than making a second one.
         Page::start('Some photos were refused');
-        foreach ($result['errors'] as $message) {
+        foreach ($errors as $message) {
             echo '<p class="error" role="alert">', Page::e($message), "</p>\n";
         }
         echo '<p>Everything else was saved. <a href="log.php?id=', $id, '">Add more photos</a> or <a href="', Page::e($next), "\">see the entry</a>.</p>\n";
@@ -90,6 +97,12 @@ if ($ajax) {
 }
 
 $images = $drawing ? $app->drawings->images($drawing['id']) : [];
+// Hidden ones are only offered if this drawing already uses them, so that saving doesn't lose them.
+$references = array_filter(
+    $app->references->all(),
+    static fn ($reference) => $reference['hidden_at'] === null || in_array($reference['id'], $chosen, true)
+);
+$hasChosen = array_intersect($chosen, array_column($references, 'id')) !== [];
 
 Page::start($drawing ? 'Edit drawing' : ($day ? 'I drew this' : 'I drew something else'));
 if ($day) {
@@ -121,6 +134,25 @@ if ($day) {
     <label>When
         <input type="date" name="drawn_on" value="<?= Page::e($date) ?>" max="<?= Page::e($app->today()) ?>" required>
     </label>
+    <details<?= $hasChosen ? ' open' : '' ?>>
+        <summary>Reference pictures</summary>
+        <label>Add new ones <small><?= Page::e(Page::uploadHint()) ?></small>
+            <input type="file" name="reference_photos[]" data-kind="reference" accept="image/*" multiple>
+        </label>
+        <?php if ($references): ?>
+        <fieldset>
+            <legend>Or use some again</legend>
+            <div class="tiles picker">
+                <?php foreach ($references as $reference): ?>
+                <label>
+                    <input type="checkbox" name="references[]" value="<?= (int) $reference['id'] ?>"<?= in_array($reference['id'], $chosen, true) ? ' checked' : '' ?>>
+                    <img src="<?= Page::e(Page::imageUrl($reference['file'], 'thumb')) ?>" alt="Reference from <?= Page::e(Page::niceDate($reference['added_on'])) ?>" loading="lazy">
+                </label>
+                <?php endforeach ?>
+            </div>
+        </fieldset>
+        <?php endif ?>
+    </details>
     <button class="primary">Save</button>
 </form>
 <?php

@@ -232,6 +232,22 @@ check('drawings: hidden ones leave the calendar and lists', [
 ], [['prompt' => 1, 'other' => 0], false]);
 $log->drawings->setHidden($other, false);
 check('drawings: can be shown again', $log->drawings->countsFor('2026-12'), $counts);
+
+// --- References ---
+$refs = $log->references;
+check('references: added to a drawing', $refs->addTo($other, $second), true);
+$another = $log->drawings->add('2026-12-29', $day['id'], '');
+$files = static fn () => count(glob($log->config->dataDir . '/images/*.jpg'));
+$before = $files();
+check('references: the same file again is stored once, but linked to both', [
+    $refs->addTo($another, $second), $files(), count($refs->all()), array_column($refs->usedIn(1), 'id'),
+], [false, $before, 1, [$another, $other]]);
+$refs->choose($another, []);
+check('references: unlinking keeps the picture', [$refs->of($another), count($refs->all()), $refs->all()[0]['uses']], [[], 1, 1]);
+$refs->choose($another, [1, 1, 999]);
+check('references: can be used again, and made-up ones are ignored', array_column($refs->of($another), 'id'), [1]);
+$refs->setHidden(1, true);
+check('references: hiding one keeps it on its drawings', [$refs->all()[0]['hidden_at'] !== null, count($refs->of($another))], [true, 1]);
 unlink($second);
 
 check('images: paths outside the folder are refused', $app->images->path('../../.env'), null);

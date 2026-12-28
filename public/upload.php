@@ -9,7 +9,8 @@ use Kjgcoop\DrawAndLog\Uploads;
 //   {"added": true}      or false, if that file was already there
 //   {"error": "..."}     with a message to show next to the file's name
 //
-// Fields: form_token, file, kind (prompt or drawing), and drawing (its ID).
+// Fields: form_token, file, kind (prompt, drawing or reference), and drawing (its
+// ID, for the last two).
 
 /** @var Kjgcoop\DrawAndLog\App $app */
 $app = require __DIR__ . '/../bootstrap.php';
@@ -42,6 +43,7 @@ $kind = $_POST['kind'] ?? '';
 $add = match (true) {
     $kind === 'prompt' => $app->prompts->addImage(...),
     $kind === 'drawing' && $drawing !== null => fn (string $path) => $app->drawings->addImage($drawing['id'], $path),
+    $kind === 'reference' && $drawing !== null => fn (string $path) => $app->references->addTo($drawing['id'], $path),
     default => $answer(['error' => 'There is nowhere to put that picture.'], 400),
 };
 

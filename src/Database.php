@@ -82,6 +82,23 @@ final class Database
             drawing_image_id INTEGER NOT NULL REFERENCES drawing_images (id)
         );
         SQL,
+        <<<'SQL'
+        -- Pictures you worked from. Each is stored once, however many drawings
+        -- use it.
+        CREATE TABLE reference_images (
+            id         INTEGER PRIMARY KEY,
+            file       TEXT NOT NULL,                    -- file name in data/images
+            sha256     TEXT NOT NULL UNIQUE,             -- of the upload, to spot the same file twice
+            hidden_at  TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE drawing_references (
+            drawing_id         INTEGER NOT NULL REFERENCES drawings (id),
+            reference_image_id INTEGER NOT NULL REFERENCES reference_images (id),
+            PRIMARY KEY (drawing_id, reference_image_id)
+        ) WITHOUT ROWID;
+        CREATE INDEX drawing_references_image ON drawing_references (reference_image_id);
+        SQL,
     ];
 
     private readonly \PDO $pdo;

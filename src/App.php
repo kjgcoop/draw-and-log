@@ -12,6 +12,7 @@ final class App
     public readonly Prompts $prompts;
     public readonly Days $days;
     public readonly Drawings $drawings;
+    public readonly References $references;
     public readonly Auth $auth;
     public readonly Ntfy $ntfy;
 
@@ -29,6 +30,7 @@ final class App
         $this->prompts = new Prompts($this->db, $this->images);
         $this->days = new Days($this->db, $this->prompts);
         $this->drawings = new Drawings($this->db, $this->images);
+        $this->references = new References($this->db, $this->images);
         $this->auth = new Auth($config, $this->db);
         $this->ntfy = new Ntfy($config, $this->images);
     }
