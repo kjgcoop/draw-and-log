@@ -9,7 +9,7 @@ yourself. Draw it, or draw something else, then keep the photos, the notes and
 the references you used.
 
 You run it on your own server. It's plain PHP and SQLite, with notifications
-through [ntfy](https://ntfy.sh).
+through [ntfy](https://ntfy.sh) (no affiliation).
 
 **[See how it works](docs/using/_index.md)** or **[set it up](docs/running/docker.md)**.
 
