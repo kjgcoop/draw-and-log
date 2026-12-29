@@ -22,7 +22,6 @@
             {{ with $pages.Prev . }}<a class="forward" href="{{ .RelPermalink }}">{{ .LinkTitle }} &rarr;</a>{{ end }}
         </nav>
         {{ end }}
-        {{ with .File }}<p class="quiet"><a href="{{ site.Params.repo }}/edit/main/site/content/{{ replace .Path "\\" "/" }}">Edit this page</a></p>{{ end }}
     </main>
 </div>
 {{ end }}
