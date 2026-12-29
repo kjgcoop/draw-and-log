@@ -2,8 +2,6 @@
 title: Announcing Draw and Log
 date: 2026-12-28
 description: A small app that sends me something to draw every day.
-# Not published until this line is removed.
-draft: true
 ---
 
 I've made a small web app called Draw and Log. Once a day, it sends my phone a
