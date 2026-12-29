@@ -1,0 +1,9 @@
+{{ define "main" }}
+<main id="content" class="page">
+    <article>
+        <h1>{{ .Title }}</h1>
+        <p class="quiet"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time></p>
+        {{ .Content }}
+    </article>
+</main>
+{{ end }}

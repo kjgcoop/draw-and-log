@@ -1,0 +1,28 @@
+{{ define "main" }}
+<div class="docs">
+    {{- /* The same menu twice: folded up on a phone, or down the side on a wide screen. */}}
+    <details class="docs-menu small"><summary>All documentation</summary><nav aria-label="Documentation">{{ partial "docs-menu.html" . }}</nav></details>
+    <nav class="docs-menu wide" aria-label="Documentation">{{ partial "docs-menu.html" . }}</nav>
+    <main id="content">
+        <article>
+            <h1>{{ .Title }}</h1>
+            {{ .Content }}
+            {{ if .IsSection }}
+            <ul class="contents">
+                {{ range .Pages.ByWeight }}
+                <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ with .Description }}<p>{{ . }}</p>{{ end }}</li>
+                {{ end }}
+            </ul>
+            {{ end }}
+        </article>
+        {{ if .IsPage }}
+        {{ $pages := .CurrentSection.RegularPages.ByWeight }}
+        <nav class="next" aria-label="Nearby pages">
+            {{ with $pages.Next . }}<a href="{{ .RelPermalink }}">&larr; {{ .LinkTitle }}</a>{{ end }}
+            {{ with $pages.Prev . }}<a class="forward" href="{{ .RelPermalink }}">{{ .LinkTitle }} &rarr;</a>{{ end }}
+        </nav>
+        {{ end }}
+        {{ with .File }}<p class="quiet"><a href="{{ site.Params.repo }}/edit/main/site/content/{{ replace .Path "\\" "/" }}">Edit this page</a></p>{{ end }}
+    </main>
+</div>
+{{ end }}

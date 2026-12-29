@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} - {{ site.Title }}{{ end }}</title>
+    <meta name="description" content="{{ .Description | default site.Params.description }}">
+    <link rel="canonical" href="{{ .Permalink }}">
+    {{ with resources.Get "style.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">{{ end }}
+    <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+    {{ with .OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Title }}">{{ end }}
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+    <a class="site-name" href="{{ site.Home.RelPermalink }}"><i class="mark" aria-hidden="true"></i>{{ site.Title }}</a>
+    <nav aria-label="Main">
+        {{- /* Sections without a published page, such as a draft, are left out. */ -}}
+        {{ $here := . }}
+        {{ range slice "/about" "/docs" "/blog" }}
+        {{ with site.GetPage . }}
+        <a href="{{ .RelPermalink }}"{{ if or (eq $here .) ($here.IsDescendant .) }} aria-current="{{ if eq $here . }}page{{ else }}true{{ end }}"{{ end }}>{{ .LinkTitle }}</a>
+        {{ end }}
+        {{ end }}
+        <a href="{{ site.Params.repo }}">Code</a>
+    </nav>
+</header>
+{{ block "main" . }}{{ end }}
+<footer class="site-footer">
+    <p>Free software, under the <a href="{{ site.Params.repo }}/blob/main/LICENSE">AGPL</a>.</p>
+</footer>
+</body>
+</html>

@@ -3,6 +3,9 @@
 What was decided, and why, so that anyone (or any Claude) can pick this up
 without the original conversation.
 
+How to use, run and develop it is documented on the website, whose source is in
+`site/`. This file is for the reasoning.
+
 ## The point
 
 To draw more. When a feature would make it easier to fiddle with the app than
@@ -62,9 +65,10 @@ to draw, leave it out.
 ## JavaScript
 
 `public/app.js` is the only script, with no libraries or build step. It opens
-pictures in a pop-up, lists chosen pictures with a note for each, and uploads them one at a time to `upload.php`, so that one
-bad file or a lost connection doesn't spoil the rest. Without it, forms upload
-everything in one request and pictures open as pages.
+pictures in a pop-up, lists chosen pictures with a note for each, and uploads
+them one at a time to `upload.php`, so that one bad file or a lost connection
+doesn't spoil the rest. Without it, forms upload everything in one request and
+pictures open as pages.
 
 Ad blockers match on addresses, so avoid names that sound like tracking for
 anything a script requests. The drawing form was `log.php` until EasyPrivacy's
@@ -89,6 +93,14 @@ rule for `/log.php?id` broke it.
 - Uploads are re-encoded, which strips metadata such as location. The exception
   is drawings' originals, which are kept as they are. Those are only served to
   someone who's logged in, never through a signed link.
+
+## Website
+
+- `site/` is a Hugo site with three sections: about, documentation and a blog.
+  It's in this repository so that a feature and its documentation can go together.
+- It has its own small templates rather than a theme, in the app's colors. There
+  is no search.
+- Installing and troubleshooting are only documented there, not in the README.
 
 ## Stages
 

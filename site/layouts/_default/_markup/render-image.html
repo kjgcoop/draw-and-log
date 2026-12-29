@@ -1,0 +1,14 @@
+{{- /*
+Finds the picture beside the page, or by a path such as docs/using/month.png.
+Screenshots are taken at double size, so they're shown at half. The build fails if
+one is missing.
+*/ -}}
+{{- $file := path.Base .Destination -}}
+{{- $folder := path.Dir .Destination -}}
+{{- $owner := .Page.CurrentSection -}}
+{{- if ne $folder "." }}{{ $owner = site.GetPage (printf "/%s" $folder) }}{{ end -}}
+{{- $image := .Page.Resources.Get $file -}}
+{{- if and (not $image) $owner }}{{ $image = $owner.Resources.Get $file }}{{ end -}}
+{{- if not $image }}{{ errorf "%s shows %s, which doesn't exist" .Page.File.Path .Destination }}{{ else -}}
+<img src="{{ $image.RelPermalink }}" alt="{{ .Text }}" width="{{ div $image.Width 2 }}" height="{{ div $image.Height 2 }}" loading="lazy">
+{{- end -}}

@@ -8,6 +8,7 @@ logs
 vendor
 tests
 docs
+site
 Dockerfile
 compose*.yaml
 *.log

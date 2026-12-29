@@ -1,0 +1,23 @@
+# The public address, with a slash at the end. Change this, or have your build
+# script pass --baseURL.
+baseURL = 'https://draw-and-log.example.com/'
+title = 'Draw and Log'
+
+# There are no tags or categories.
+disableKinds = ['taxonomy', 'term']
+
+[params]
+  description = 'One drawing prompt a day, from a list you curate, and a log of what you drew.'
+  repo = 'https://github.com/kjgcoop/draw-and-log'
+
+[permalinks]
+  blog = '/blog/:year/:month/:slug/'
+
+# Only the blog has a feed.
+[outputs]
+  home = ['html']
+  section = ['html']
+
+[markup.highlight]
+  # Plain code blocks. Coloring them would need another stylesheet.
+  codeFences = false

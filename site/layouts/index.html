@@ -1,0 +1,9 @@
+{{ define "main" }}
+<main id="content" class="home">
+    {{ .Content }}
+    {{ with site.GetPage "/blog" }}{{ with .RegularPages }}
+    <h2>From the blog</h2>
+    {{ partial "posts.html" (first 3 .) }}
+    {{ end }}{{ end }}
+</main>
+{{ end }}

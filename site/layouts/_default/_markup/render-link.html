@@ -1,0 +1,16 @@
+{{- /*
+Lets pages link to each other by file name, such as [backups](../running/backups.md),
+so that the links work both here and on GitHub. The build fails if there's no such page.
+*/ -}}
+{{- $url := urls.Parse .Destination -}}
+{{- $href := .Destination -}}
+{{- if and (not $url.IsAbs) (strings.HasSuffix $url.Path ".md") -}}
+    {{- with .Page.GetPage $url.Path -}}
+        {{- $href = .RelPermalink -}}
+        {{- with $url.Fragment }}{{ $href = printf "%s#%s" $href . }}{{ end -}}
+    {{- else -}}
+        {{- errorf "%s links to %s, which doesn't exist or is a draft" .Page.File.Path .Destination -}}
+    {{- end -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /* This comment stops a line break from being added. */ -}}
